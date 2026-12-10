@@ -16,6 +16,7 @@
 2. [Démarche et suivi étape par étape](#2-démarche-et-suivi-étape-par-étape)
    - [2.0. Étape A0 — Mise en route et validation de l'environnement](#20-étape-a0--mise-en-route-et-validation-de-lenvironnement)
    - [2.1. Étape A1 — Le contrat de l'hôtel : une opération de recherche](#21-étape-a1--le-contrat-de-lhôtel--une-opération-de-recherche)
+   - [2.2. Étape A2 — Ce que le contrat expose, et ce qu'il cache](#22-étape-a2--ce-que-le-contrat-expose-et-ce-quil-cache)
 3. [Décisions de conception clés](#3-décisions-de-conception-clés)
 4. [Vérification du contrat sur le fil (Étape A7)](#4-vérification-du-contrat-sur-le-fil-étape-a7)
 5. [Synthèse et regard critique](#5-synthèse-et-regard-critique)
@@ -48,6 +49,13 @@ Ce TP vise à concevoir, publier et consommer une application distribuée reposa
   - Interface `ServiceHotel` (`@WebService(targetNamespace = "http://hotel.hai704i.umontpellier.fr/")`) exposant `rechercherOffres` prenant un objet `DemandeRechercheOffres` (`ville`, `dateArrivee`, `dateDepart`, `nbPersonnes`, `etoilesMin`, `prixMax`) et retournant une liste de `OffreChambre` (`identifiantOffre`, `nomHotel`, `ville`, `etoiles`, `categorieChambre`, `capaciteMax`, `prixTotal`).
   - DTO dépourvus de logique métier, dotés d'un constructeur sans argument (requis par JAXB), d'accesseurs/mutateurs, d'un constructeur de confort et de `@XmlType(propOrder = ...)` pour maîtriser l'ordre des éléments dans le schéma XSD.
 - **Publication et validation (Point de contrôle A)** : publication via `Endpoint.publish` dans `LancerHotel` (port `8091` par défaut, configurable en argument). `?wsdl` et `?xsd=1` confirment l'opération `rechercherOffres`, le message d'entrée portant `demande` et la sortie renvoyant une liste `offre` (`minOccurs="0" maxOccurs="unbounded"`).
+
+### 2.2. Étape A2 — Ce que le contrat expose, et ce qu'il cache
+- **Séparation des responsabilités** : le projet `hotel` distingue explicitement :
+  - le **dépôt** (`depot.DepotHotel`, `depot.DepotHotelMemoire`, `depot.ChambreDonnee`) : stockage interne en mémoire sans dépendance à SOAP ni à une base de données ;
+  - le **service métier** (`metier.ServiceMetierHotel`, `metier.CritereRechercheMetier`, `metier.OffreCalculee`) : filtrage par ville, étoiles minimales, cohérence des dates, capacité d'accueil et prix total maximal, sans aucune annotation JAX-WS ni dépendance aux DTO du contrat ;
+  - le **point d'accès / adaptateur** (`adaptateur.PointAccesHotelImpl`) : traduction `DemandeRechercheOffres` -> `CritereRechercheMetier`, délégation à `ServiceMetierHotel`, puis traduction `OffreCalculee` -> `OffreChambre`.
+- **Validation (Point de contrôle B)** : `mvn clean package` compile l'ensemble des 11 classes en vérifiant l'absence de dépendance SOAP dans le domaine métier et le maintien d'un contrat WSDL/XSD limité aux seuls types d'échange.
 
 ---
 

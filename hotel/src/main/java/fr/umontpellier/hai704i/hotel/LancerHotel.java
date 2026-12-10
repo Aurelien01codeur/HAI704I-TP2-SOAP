@@ -1,5 +1,6 @@
 package fr.umontpellier.hai704i.hotel;
 
+import fr.umontpellier.hai704i.hotel.adaptateur.PointAccesHotelImpl;
 import jakarta.xml.ws.Endpoint;
 
 public class LancerHotel {
