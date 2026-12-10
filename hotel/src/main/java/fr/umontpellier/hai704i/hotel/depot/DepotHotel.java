@@ -11,5 +11,7 @@ public interface DepotHotel {
 
     int getEtoiles();
 
+    boolean estAgencePartenaire(String identifiantAgence);
+
     List<ChambreDonnee> listerChambres();
 }

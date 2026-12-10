@@ -1,0 +1,6 @@
+HTTP/1.1 500 Internal Server Error
+Date: Thu, 10 Dec 2026 21:19:10 GMT
+Transfer-encoding: chunked
+Content-type: text/xml; charset=utf-8
+
+<?xml version='1.0' encoding='UTF-8'?><S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><S:Fault xmlns:ns4="http://www.w3.org/2003/05/soap-envelope"><faultcode>S:Server</faultcode><faultstring>L'agence 'AGENCE_INCONNUE' n'est pas partenaire de l'hotel Hotel Languedoc</faultstring><detail><ns2:AgenceNonPartenaireFault xmlns:ns2="http://hotel.hai704i.umontpellier.fr/"><codeErreur>AGENCE_NON_PARTENAIRE</codeErreur><identifiantAgence>AGENCE_INCONNUE</identifiantAgence><messageDetail>L'agence 'AGENCE_INCONNUE' n'est pas partenaire de l'hotel Hotel Languedoc</messageDetail></ns2:AgenceNonPartenaireFault></detail></S:Fault></S:Body></S:Envelope>

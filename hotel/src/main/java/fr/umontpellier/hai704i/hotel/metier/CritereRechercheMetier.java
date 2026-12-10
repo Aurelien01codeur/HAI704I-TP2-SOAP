@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 public class CritereRechercheMetier {
 
+    private final String identifiantAgence;
     private final String ville;
     private final LocalDate dateArrivee;
     private final LocalDate dateDepart;
@@ -11,14 +12,19 @@ public class CritereRechercheMetier {
     private final int etoilesMin;
     private final double prixMax;
 
-    public CritereRechercheMetier(String ville, LocalDate dateArrivee, LocalDate dateDepart,
+    public CritereRechercheMetier(String identifiantAgence, String ville, LocalDate dateArrivee, LocalDate dateDepart,
                                   int nbPersonnes, int etoilesMin, double prixMax) {
+        this.identifiantAgence = identifiantAgence;
         this.ville = ville;
         this.dateArrivee = dateArrivee;
         this.dateDepart = dateDepart;
         this.nbPersonnes = nbPersonnes;
         this.etoilesMin = etoilesMin;
         this.prixMax = prixMax;
+    }
+
+    public String getIdentifiantAgence() {
+        return identifiantAgence;
     }
 
     public String getVille() {

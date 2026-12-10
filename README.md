@@ -12,18 +12,19 @@
 
 ## 3. Structure du dépôt
 - `hotel/` : service web SOAP d'un hôtel organisé par responsabilités :
-  - `contrat/` : `ServiceHotel`, `DemandeRechercheOffres`, `OffreChambre`
+  - `contrat/` : `ServiceHotel`, `DemandeRechercheOffres`, `OffreChambre`, `AgenceNonPartenaireException` (`@WebFault`), `ErreurPartenariat`
   - `adaptateur/` : `PointAccesHotelImpl`
-  - `metier/` : `ServiceMetierHotel`, `CritereRechercheMetier`, `OffreCalculee`
+  - `metier/` : `ServiceMetierHotel`, `CritereRechercheMetier`, `OffreCalculee`, `PartenariatRefuseException`
   - `depot/` : `DepotHotel`, `DepotHotelMemoire`, `ChambreDonnee`
   - point d'entrée : `LancerHotel`
 - `agence/` : client SOAP de l'agence *(à créer à partir de A4)*.
-- `captures/` : captures WSDL, XSD, requêtes/réponses SOAP et fautes métier *(étape A7)*.
+- `captures/` : captures WSDL, XSD, requêtes/réponses SOAP et fautes métier (`a3-faute-agence-non-partenaire.txt`, etc.).
 - `Compte-Rendu.md` / `Compte-Rendu.pdf` : rapport d'ingénierie détaillé.
 - `README.md` / `README.pdf` : guide de compilation, déploiement et exécution.
 - `liens.txt` : lien vers le dépôt GitHub (`https://github.com/Aurelien01codeur/HAI704I-TP2-SOAP.git`) et la vidéo si hébergée à l'extérieur.
 
-## 4. Compilation, démarrage et utilisation (état actuel : A2)
+## 4. Compilation, démarrage et utilisation (état actuel : A3)
 - Compiler le projet `hotel` : `cd hotel && mvn clean package`
 - Publier le service hôtel (port par défaut `8091`, ou port en argument) : `mvn exec:java` (ou `mvn exec:java -Dexec.args="8092"`)
+- Jeu de données par défaut (`DepotHotelMemoire`) : `Hotel Languedoc` (Montpellier, 4 étoiles), agences partenaires `AGENCE_SOLEIL` et `AGENCE_AZUR`, 3 chambres (`101` Standard 2 pers. 75 EUR/nuit, `204` Supérieure 3 pers. 110 EUR/nuit, `302` Suite Familiale 4 pers. 165 EUR/nuit).
 - Consulter le contrat WSDL : `http://localhost:8091/hotel?wsdl` et le schéma XSD : `http://localhost:8091/hotel?xsd=1`.

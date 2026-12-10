@@ -12,5 +12,6 @@ public interface ServiceHotel {
 
     @WebMethod(operationName = "rechercherOffres")
     @WebResult(name = "offre")
-    List<OffreChambre> rechercherOffres(@WebParam(name = "demande") DemandeRechercheOffres demande);
+    List<OffreChambre> rechercherOffres(@WebParam(name = "demande") DemandeRechercheOffres demande)
+            throws AgenceNonPartenaireException;
 }

@@ -15,10 +15,17 @@ public class ServiceMetierHotel {
         this.depot = depot;
     }
 
-    public List<OffreCalculee> rechercherOffres(CritereRechercheMetier critere) {
-        if (critere == null) {
-            return List.of();
+    public List<OffreCalculee> rechercherOffres(CritereRechercheMetier critere) throws PartenariatRefuseException {
+        String agence = (critere != null) ? critere.getIdentifiantAgence() : null;
+        if (!depot.estAgencePartenaire(agence)) {
+            String agPropre = (agence == null || agence.isBlank()) ? "<absente>" : agence.trim();
+            throw new PartenariatRefuseException(
+                "AGENCE_NON_PARTENAIRE",
+                agPropre,
+                "L'agence '" + agPropre + "' n'est pas partenaire de l'hotel " + depot.getNomHotel()
+            );
         }
+
         if (critere.getVille() != null && !critere.getVille().isBlank()
                 && !depot.getVille().equalsIgnoreCase(critere.getVille().trim())) {
             return List.of();

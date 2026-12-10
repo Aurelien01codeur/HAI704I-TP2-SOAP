@@ -17,6 +17,7 @@
    - [2.0. Étape A0 — Mise en route et validation de l'environnement](#20-étape-a0--mise-en-route-et-validation-de-lenvironnement)
    - [2.1. Étape A1 — Le contrat de l'hôtel : une opération de recherche](#21-étape-a1--le-contrat-de-lhôtel--une-opération-de-recherche)
    - [2.2. Étape A2 — Ce que le contrat expose, et ce qu'il cache](#22-étape-a2--ce-que-le-contrat-expose-et-ce-quil-cache)
+   - [2.3. Étape A3 — Quand l'hôtel refuse : une faute métier dans le contrat](#23-étape-a3--quand-lhôtel-refuse--une-faute-métier-dans-le-contrat)
 3. [Décisions de conception clés](#3-décisions-de-conception-clés)
 4. [Vérification du contrat sur le fil (Étape A7)](#4-vérification-du-contrat-sur-le-fil-étape-a7)
 5. [Synthèse et regard critique](#5-synthèse-et-regard-critique)
@@ -56,6 +57,15 @@ Ce TP vise à concevoir, publier et consommer une application distribuée reposa
   - le **service métier** (`metier.ServiceMetierHotel`, `metier.CritereRechercheMetier`, `metier.OffreCalculee`) : filtrage par ville, étoiles minimales, cohérence des dates, capacité d'accueil et prix total maximal, sans aucune annotation JAX-WS ni dépendance aux DTO du contrat ;
   - le **point d'accès / adaptateur** (`adaptateur.PointAccesHotelImpl`) : traduction `DemandeRechercheOffres` -> `CritereRechercheMetier`, délégation à `ServiceMetierHotel`, puis traduction `OffreCalculee` -> `OffreChambre`.
 - **Validation (Point de contrôle B)** : `mvn clean package` compile l'ensemble des 11 classes en vérifiant l'absence de dépendance SOAP dans le domaine métier et le maintien d'un contrat WSDL/XSD limité aux seuls types d'échange.
+
+### 2.3. Étape A3 — Quand l'hôtel refuse : une faute métier dans le contrat
+- **Modélisation du refus de partenariat** :
+  - Ajout d'une exception vérifiée `AgenceNonPartenaireException` annotée `@WebFault(name = "AgenceNonPartenaireFault")` accompagnée du bean `ErreurPartenariat` (`codeErreur`, `identifiantAgence`, `messageDetail`) dans `contrat/`, déclarée dans la signature de `ServiceHotel.rechercherOffres`.
+  - Côté métier (`ServiceMetierHotel`), le refus reste modélisé par une exception Java pure (`PartenariatRefuseException`), traduite en `AgenceNonPartenaireException` uniquement au niveau de l'adaptateur `PointAccesHotelImpl`.
+- **Validation (Point de contrôle C)** :
+  - Le WSDL expose `<fault message="tns:AgenceNonPartenaireException" name="AgenceNonPartenaireException"/>` dans le `portType` et `<soap:fault>` dans le `binding`.
+  - Un appel `curl` avec `AGENCE_INCONNUE` reçoit **HTTP 500** et une enveloppe `<S:Fault>` contenant `<detail><ns2:AgenceNonPartenaireFault>` (réponse archivée dans `captures/a3-faute-agence-non-partenaire.txt`).
+  - Un appel avec `AGENCE_SOLEIL` (agence partenaire) reçoit **HTTP 200** avec la liste des offres correspondantes.
 
 ---
 

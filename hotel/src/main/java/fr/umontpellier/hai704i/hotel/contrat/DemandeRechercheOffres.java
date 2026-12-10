@@ -2,10 +2,10 @@ package fr.umontpellier.hai704i.hotel.contrat;
 
 import jakarta.xml.bind.annotation.XmlType;
 
-// Objet de transfert (DTO) sans logique metier ; propOrder fixe l'ordre dans le schema XSD.
-@XmlType(propOrder = {"ville", "dateArrivee", "dateDepart", "nbPersonnes", "etoilesMin", "prixMax"})
+@XmlType(propOrder = {"identifiantAgence", "ville", "dateArrivee", "dateDepart", "nbPersonnes", "etoilesMin", "prixMax"})
 public class DemandeRechercheOffres {
 
+    private String identifiantAgence;
     private String ville;
     private String dateArrivee;
     private String dateDepart;
@@ -17,14 +17,23 @@ public class DemandeRechercheOffres {
     public DemandeRechercheOffres() {
     }
 
-    public DemandeRechercheOffres(String ville, String dateArrivee, String dateDepart,
+    public DemandeRechercheOffres(String identifiantAgence, String ville, String dateArrivee, String dateDepart,
                                   int nbPersonnes, int etoilesMin, double prixMax) {
+        this.identifiantAgence = identifiantAgence;
         this.ville = ville;
         this.dateArrivee = dateArrivee;
         this.dateDepart = dateDepart;
         this.nbPersonnes = nbPersonnes;
         this.etoilesMin = etoilesMin;
         this.prixMax = prixMax;
+    }
+
+    public String getIdentifiantAgence() {
+        return identifiantAgence;
+    }
+
+    public void setIdentifiantAgence(String identifiantAgence) {
+        this.identifiantAgence = identifiantAgence;
     }
 
     public String getVille() {

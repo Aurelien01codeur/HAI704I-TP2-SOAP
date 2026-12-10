@@ -1,17 +1,21 @@
 package fr.umontpellier.hai704i.hotel.adaptateur;
 
+import fr.umontpellier.hai704i.hotel.contrat.AgenceNonPartenaireException;
 import fr.umontpellier.hai704i.hotel.contrat.DemandeRechercheOffres;
+import fr.umontpellier.hai704i.hotel.contrat.ErreurPartenariat;
 import fr.umontpellier.hai704i.hotel.contrat.OffreChambre;
 import fr.umontpellier.hai704i.hotel.contrat.ServiceHotel;
+import fr.umontpellier.hai704i.hotel.depot.DepotHotelMemoire;
 import fr.umontpellier.hai704i.hotel.metier.CritereRechercheMetier;
 import fr.umontpellier.hai704i.hotel.metier.OffreCalculee;
+import fr.umontpellier.hai704i.hotel.metier.PartenariatRefuseException;
 import fr.umontpellier.hai704i.hotel.metier.ServiceMetierHotel;
 import jakarta.jws.WebService;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-// Adaptateur SOAP : traduit DTO <-> donnees metier et delegue au service metier.
+// Adaptateur SOAP : traduit DTO <-> donnees metier et convertit les refus metier en fautes SOAP.
 @WebService(
     endpointInterface = "fr.umontpellier.hai704i.hotel.contrat.ServiceHotel",
     targetNamespace = "http://hotel.hai704i.umontpellier.fr/",
@@ -22,7 +26,7 @@ public class PointAccesHotelImpl implements ServiceHotel {
     private final ServiceMetierHotel serviceMetier;
 
     public PointAccesHotelImpl() {
-        this(new ServiceMetierHotel(fr.umontpellier.hai704i.hotel.depot.DepotHotelMemoire.jeuParDefaut()));
+        this(new ServiceMetierHotel(DepotHotelMemoire.jeuParDefaut()));
     }
 
     public PointAccesHotelImpl(ServiceMetierHotel serviceMetier) {
@@ -30,20 +34,29 @@ public class PointAccesHotelImpl implements ServiceHotel {
     }
 
     @Override
-    public List<OffreChambre> rechercherOffres(DemandeRechercheOffres demande) {
+    public List<OffreChambre> rechercherOffres(DemandeRechercheOffres demande) throws AgenceNonPartenaireException {
         CritereRechercheMetier critere = traduireDemande(demande);
-        return serviceMetier.rechercherOffres(critere).stream()
-                .map(this::traduireOffre)
-                .toList();
+        try {
+            return serviceMetier.rechercherOffres(critere).stream()
+                    .map(this::traduireOffre)
+                    .toList();
+        } catch (PartenariatRefuseException ex) {
+            throw new AgenceNonPartenaireException(
+                ex.getMessage(),
+                new ErreurPartenariat(ex.getCodeErreur(), ex.getIdentifiantAgence(), ex.getMessage()),
+                ex
+            );
+        }
     }
 
     private CritereRechercheMetier traduireDemande(DemandeRechercheOffres demande) {
         if (demande == null) {
-            return new CritereRechercheMetier(null, null, null, 1, 0, 0.0);
+            return new CritereRechercheMetier(null, null, null, null, 1, 0, 0.0);
         }
         LocalDate arrivee = parserDate(demande.getDateArrivee());
         LocalDate depart = parserDate(demande.getDateDepart());
         return new CritereRechercheMetier(
+            demande.getIdentifiantAgence(),
             demande.getVille(),
             arrivee,
             depart,
