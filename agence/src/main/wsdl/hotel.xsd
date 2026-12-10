@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.5 git-revision#c828e2e. --><xs:schema xmlns:tns="http://hotel.hai704i.umontpellier.fr/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://hotel.hai704i.umontpellier.fr/">
+
+<xs:element name="AgenceNonPartenaireFault" nillable="true" type="tns:erreurPartenariat"/>
+
+<xs:element name="rechercherOffres" type="tns:rechercherOffres"/>
+
+<xs:element name="rechercherOffresResponse" type="tns:rechercherOffresResponse"/>
+
+<xs:complexType name="rechercherOffres">
+<xs:sequence>
+<xs:element name="demande" type="tns:demandeRechercheOffres" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="demandeRechercheOffres">
+<xs:sequence>
+<xs:element name="identifiantAgence" type="xs:string" minOccurs="0"/>
+<xs:element name="ville" type="xs:string" minOccurs="0"/>
+<xs:element name="dateArrivee" type="xs:string" minOccurs="0"/>
+<xs:element name="dateDepart" type="xs:string" minOccurs="0"/>
+<xs:element name="nbPersonnes" type="xs:int"/>
+<xs:element name="etoilesMin" type="xs:int"/>
+<xs:element name="prixMax" type="xs:double"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="rechercherOffresResponse">
+<xs:sequence>
+<xs:element name="offre" type="tns:offreChambre" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="offreChambre">
+<xs:sequence>
+<xs:element name="identifiantOffre" type="xs:string" minOccurs="0"/>
+<xs:element name="nomHotel" type="xs:string" minOccurs="0"/>
+<xs:element name="ville" type="xs:string" minOccurs="0"/>
+<xs:element name="etoiles" type="xs:int"/>
+<xs:element name="categorieChambre" type="xs:string" minOccurs="0"/>
+<xs:element name="capaciteMax" type="xs:int"/>
+<xs:element name="prixTotal" type="xs:double"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="erreurPartenariat">
+<xs:sequence>
+<xs:element name="codeErreur" type="xs:string" minOccurs="0"/>
+<xs:element name="identifiantAgence" type="xs:string" minOccurs="0"/>
+<xs:element name="messageDetail" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+</xs:schema>

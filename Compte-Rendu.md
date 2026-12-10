@@ -18,6 +18,7 @@
    - [2.1. Étape A1 — Le contrat de l'hôtel : une opération de recherche](#21-étape-a1--le-contrat-de-lhôtel--une-opération-de-recherche)
    - [2.2. Étape A2 — Ce que le contrat expose, et ce qu'il cache](#22-étape-a2--ce-que-le-contrat-expose-et-ce-quil-cache)
    - [2.3. Étape A3 — Quand l'hôtel refuse : une faute métier dans le contrat](#23-étape-a3--quand-lhôtel-refuse--une-faute-métier-dans-le-contrat)
+   - [2.4. Étape A4 — Un client indépendant : l'agence et sa console](#24-étape-a4--un-client-indépendant--lagence-et-sa-console)
 3. [Décisions de conception clés](#3-décisions-de-conception-clés)
 4. [Vérification du contrat sur le fil (Étape A7)](#4-vérification-du-contrat-sur-le-fil-étape-a7)
 5. [Synthèse et regard critique](#5-synthèse-et-regard-critique)
@@ -66,6 +67,11 @@ Ce TP vise à concevoir, publier et consommer une application distribuée reposa
   - Le WSDL expose `<fault message="tns:AgenceNonPartenaireException" name="AgenceNonPartenaireException"/>` dans le `portType` et `<soap:fault>` dans le `binding`.
   - Un appel `curl` avec `AGENCE_INCONNUE` reçoit **HTTP 500** et une enveloppe `<S:Fault>` contenant `<detail><ns2:AgenceNonPartenaireFault>` (réponse archivée dans `captures/a3-faute-agence-non-partenaire.txt`).
   - Un appel avec `AGENCE_SOLEIL` (agence partenaire) reçoit **HTTP 200** avec la liste des offres correspondantes.
+
+### 2.4. Étape A4 — Un client indépendant : l'agence et sa console
+- **Indépendance stricte** : le module Maven `agence` n'importe aucune classe de `hotel` et ne déclare aucune dépendance Maven vers `hotel`.
+- **Génération par `wsimport`** : `jaxws-maven-plugin:4.0.5` génère le proxy et les types d'échange dans `fr.umontpellier.hai704i.agence.gen` à partir du contrat (`src/main/wsdl/hotel.wsdl` et `hotel.xsd`), tandis que l'URL d'endpoint cible est injectée dynamiquement à l'exécution via `BindingProvider.ENDPOINT_ADDRESS_PROPERTY`.
+- **Couches internes et CLI** : séparation entre `client.ClientSoapHotel` (appel SOAP + traduction de la faute en `RefusPartenariatClientException`), `metier.ServiceRechercheAgence` (agrégation multi-hôtels et tri par prix croissant) et `cli.ConsoleAgence` (boucle interactive `recherche` / `quitter`).
 
 ---
 
