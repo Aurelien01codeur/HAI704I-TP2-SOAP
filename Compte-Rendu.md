@@ -15,6 +15,7 @@
 1. [Objectifs du TP](#1-objectifs-du-tp)
 2. [Démarche et suivi étape par étape](#2-démarche-et-suivi-étape-par-étape)
    - [2.0. Étape A0 — Mise en route et validation de l'environnement](#20-étape-a0--mise-en-route-et-validation-de-lenvironnement)
+   - [2.1. Étape A1 — Le contrat de l'hôtel : une opération de recherche](#21-étape-a1--le-contrat-de-lhôtel--une-opération-de-recherche)
 3. [Décisions de conception clés](#3-décisions-de-conception-clés)
 4. [Vérification du contrat sur le fil (Étape A7)](#4-vérification-du-contrat-sur-le-fil-étape-a7)
 5. [Synthèse et regard critique](#5-synthèse-et-regard-critique)
@@ -41,10 +42,20 @@ Ce TP vise à concevoir, publier et consommer une application distribuée reposa
   - Les appels manuels via `curl` ont validé : (1) une requête SOAP 1.1 conforme (`JMA` → HTTP 200), (2) une valeur hors énumération (`XYZ`) sans validation de schéma activée (faute `S:Server` indiquant `"format" is null`), et (3) un envoi en SOAP 1.2 (`application/soap+xml`) rejeté en **HTTP 415 Unsupported Media Type** par un point d'accès lié en SOAP 1.1.
   - `date-demo/client` a généré 10 classes dans `target/generated-sources/wsimport/hai704i/date/gen/` via `jaxws-maven-plugin:4.0.5` et appelé le service via un proxy dynamique Java (`jdk.proxy3.$Proxy51`), recevant une copie désérialisée de `DateDecomposee`.
 
+### 2.1. Étape A1 — Le contrat de l'hôtel : une opération de recherche
+- **Mise en place du projet `hotel`** : module Maven indépendant en Java 17 avec `com.sun.xml.ws:jaxws-rt:4.0.5` (`jakarta.*`), sans `module-info.java`.
+- **Contrat et DTO** :
+  - Interface `ServiceHotel` (`@WebService(targetNamespace = "http://hotel.hai704i.umontpellier.fr/")`) exposant `rechercherOffres` prenant un objet `DemandeRechercheOffres` (`ville`, `dateArrivee`, `dateDepart`, `nbPersonnes`, `etoilesMin`, `prixMax`) et retournant une liste de `OffreChambre` (`identifiantOffre`, `nomHotel`, `ville`, `etoiles`, `categorieChambre`, `capaciteMax`, `prixTotal`).
+  - DTO dépourvus de logique métier, dotés d'un constructeur sans argument (requis par JAXB), d'accesseurs/mutateurs, d'un constructeur de confort et de `@XmlType(propOrder = ...)` pour maîtriser l'ordre des éléments dans le schéma XSD.
+- **Publication et validation (Point de contrôle A)** : publication via `Endpoint.publish` dans `LancerHotel` (port `8091` par défaut, configurable en argument). `?wsdl` et `?xsd=1` confirment l'opération `rechercherOffres`, le message d'entrée portant `demande` et la sortie renvoyant une liste `offre` (`minOccurs="0" maxOccurs="unbounded"`).
+
 ---
 
 ## 3. Décisions de conception clés
-*(Cette section synthétisera et approfondira notamment : le grain des opérations en A1, la nature d'une offre en A5, l'idempotence des rejeux en A5, et la distinction entre refus métier et panne technique en A5/A6.)*
+- **Grain des opérations (A1)** : l'opération `rechercherOffres` est conçue à **gros grain** : une seule requête transporte l'ensemble des critères de recherche (`DemandeRechercheOffres`) et reçoit en retour une liste complète d'offres (`List<OffreChambre>`). Exposer des accesseurs distants un par un (`getVille()`, `getPrix()`, `getEtoiles()`) multiplierait les allers-retours réseau et la latence pour une même recherche, à l'inverse des bonnes pratiques d'architecture distribuée en SOAP/document-literal.
+- **Nature d'une offre (A5)** : *(à compléter à l'étape A5)*
+- **Idempotence / rejeu d'une demande (A5)** : *(à compléter à l'étape A5)*
+- **Distinction refus métier vs panne réseau (A5, A6)** : *(à compléter aux étapes A5 et A6)*
 
 ---
 
