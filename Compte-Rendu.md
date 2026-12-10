@@ -3,6 +3,7 @@
 - **Université / Formation** : Université de Montpellier — Master 1 Informatique (Parcours Génie Logiciel)
 - **UE** : HAI704I — Architectures logicielles distribuées
 - **Titre** : TP 2 — Services web SOAP
+- **Dépôt GitHub** : https://github.com/Aurelien01codeur/HAI704I-TP2-SOAP.git
 - **Enseignant responsable** : Bachar Rima
 - **Année universitaire** : 2026–2027
 - **Date** : Décembre 2026

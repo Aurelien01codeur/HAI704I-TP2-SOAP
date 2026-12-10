@@ -1,2 +1,2 @@
-Depot GitHub : <A_COMPLETER>
+Depot GitHub : https://github.com/Aurelien01codeur/HAI704I-TP2-SOAP.git
 Video de demonstration : <A_COMPLETER_SI_EXTERNE>
