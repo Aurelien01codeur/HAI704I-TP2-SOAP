@@ -13,11 +13,25 @@
 <message name="AgenceNonPartenaireException">
 <part name="fault" element="tns:AgenceNonPartenaireFault"/>
 </message>
+<message name="reserverOffre">
+<part name="parameters" element="tns:reserverOffre"/>
+</message>
+<message name="reserverOffreResponse">
+<part name="parameters" element="tns:reserverOffreResponse"/>
+</message>
+<message name="ReservationRefuseeException">
+<part name="fault" element="tns:ReservationRefuseeFault"/>
+</message>
 <portType name="ServiceHotel">
 <operation name="rechercherOffres">
 <input wsam:Action="http://hotel.hai704i.umontpellier.fr/ServiceHotel/rechercherOffresRequest" message="tns:rechercherOffres"/>
 <output wsam:Action="http://hotel.hai704i.umontpellier.fr/ServiceHotel/rechercherOffresResponse" message="tns:rechercherOffresResponse"/>
 <fault message="tns:AgenceNonPartenaireException" name="AgenceNonPartenaireException" wsam:Action="http://hotel.hai704i.umontpellier.fr/ServiceHotel/rechercherOffres/Fault/AgenceNonPartenaireException"/>
+</operation>
+<operation name="reserverOffre">
+<input wsam:Action="http://hotel.hai704i.umontpellier.fr/ServiceHotel/reserverOffreRequest" message="tns:reserverOffre"/>
+<output wsam:Action="http://hotel.hai704i.umontpellier.fr/ServiceHotel/reserverOffreResponse" message="tns:reserverOffreResponse"/>
+<fault message="tns:ReservationRefuseeException" name="ReservationRefuseeException" wsam:Action="http://hotel.hai704i.umontpellier.fr/ServiceHotel/reserverOffre/Fault/ReservationRefuseeException"/>
 </operation>
 </portType>
 <binding name="PointAccesHotelImplPortBinding" type="tns:ServiceHotel">
@@ -32,6 +46,18 @@
 </output>
 <fault name="AgenceNonPartenaireException">
 <soap:fault name="AgenceNonPartenaireException" use="literal"/>
+</fault>
+</operation>
+<operation name="reserverOffre">
+<soap:operation soapAction=""/>
+<input>
+<soap:body use="literal"/>
+</input>
+<output>
+<soap:body use="literal"/>
+</output>
+<fault name="ReservationRefuseeException">
+<soap:fault name="ReservationRefuseeException" use="literal"/>
 </fault>
 </operation>
 </binding>

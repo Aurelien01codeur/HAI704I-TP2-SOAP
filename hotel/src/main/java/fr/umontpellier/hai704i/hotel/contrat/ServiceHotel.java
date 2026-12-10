@@ -6,7 +6,7 @@ import jakarta.jws.WebResult;
 import jakarta.jws.WebService;
 import java.util.List;
 
-// Contrat SOAP a gros grain : une demande complete en entree, une liste d'offres en sortie.
+// Contrat SOAP a gros grain : operations de recherche d'offres et de reservation idempotente.
 @WebService(targetNamespace = "http://hotel.hai704i.umontpellier.fr/")
 public interface ServiceHotel {
 
@@ -14,4 +14,9 @@ public interface ServiceHotel {
     @WebResult(name = "offre")
     List<OffreChambre> rechercherOffres(@WebParam(name = "demande") DemandeRechercheOffres demande)
             throws AgenceNonPartenaireException;
+
+    @WebMethod(operationName = "reserverOffre")
+    @WebResult(name = "confirmation")
+    ConfirmationReservation reserverOffre(@WebParam(name = "demande") DemandeReservation demande)
+            throws ReservationRefuseeException;
 }

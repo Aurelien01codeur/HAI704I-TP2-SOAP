@@ -2,19 +2,23 @@ package fr.umontpellier.hai704i.agence.metier;
 
 import fr.umontpellier.hai704i.agence.client.ClientSoapHotel;
 import fr.umontpellier.hai704i.agence.client.RefusPartenariatClientException;
+import fr.umontpellier.hai704i.agence.client.RefusReservationClientException;
+import fr.umontpellier.hai704i.agence.gen.ConfirmationReservation;
 import fr.umontpellier.hai704i.agence.gen.OffreChambre;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-// Logique metier de l'agence : agrege et trie les offres recues sans annotation SOAP.
+// Logique metier de l'agence : agrege les offres et orchestre les reservations sans annotation SOAP.
 public class ServiceRechercheAgence {
 
     private final String identifiantAgence;
+    private final String motDePasse;
     private final List<ClientSoapHotel> clientsHotels;
 
-    public ServiceRechercheAgence(String identifiantAgence, List<ClientSoapHotel> clientsHotels) {
+    public ServiceRechercheAgence(String identifiantAgence, String motDePasse, List<ClientSoapHotel> clientsHotels) {
         this.identifiantAgence = identifiantAgence;
+        this.motDePasse = motDePasse;
         this.clientsHotels = List.copyOf(clientsHotels);
     }
 
@@ -47,5 +51,41 @@ public class ServiceRechercheAgence {
         }
         offresAgregees.sort(Comparator.comparingDouble(OffreAgence::getPrixTotal));
         return offresAgregees;
+    }
+
+    public ConfirmationAgence reserverOffre(String urlHotel, String cleIdempotence, String identifiantOffre,
+                                            String dateArrivee, String dateDepart,
+                                            String nomClient, int nbPersonnes)
+            throws RefusReservationClientException {
+        ClientSoapHotel cible = null;
+        for (ClientSoapHotel c : clientsHotels) {
+            if (urlHotel == null || urlHotel.isBlank() || c.getUrlEndpoint().equals(urlHotel.trim())) {
+                cible = c;
+                break;
+            }
+        }
+        if (cible == null && !clientsHotels.isEmpty()) {
+            cible = clientsHotels.get(0);
+        }
+        if (cible == null) {
+            throw new RefusReservationClientException("AUCUN_HOTEL", identifiantAgence, cleIdempotence, "Aucun hotel configure.");
+        }
+
+        ConfirmationReservation conf = cible.reserverOffre(
+            identifiantAgence, motDePasse, cleIdempotence, identifiantOffre,
+            dateArrivee, dateDepart, nomClient, nbPersonnes
+        );
+        return new ConfirmationAgence(
+            conf.getReferenceReservation(),
+            conf.getCleIdempotence(),
+            conf.getNomHotel(),
+            conf.getNumeroChambre(),
+            conf.getCategorieChambre(),
+            conf.getDateArrivee(),
+            conf.getDateDepart(),
+            conf.getNomClient(),
+            conf.getPrixTotal(),
+            conf.getStatut()
+        );
     }
 }

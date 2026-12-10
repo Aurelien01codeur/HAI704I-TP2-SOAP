@@ -1,14 +1,21 @@
 package fr.umontpellier.hai704i.hotel.adaptateur;
 
 import fr.umontpellier.hai704i.hotel.contrat.AgenceNonPartenaireException;
+import fr.umontpellier.hai704i.hotel.contrat.ConfirmationReservation;
 import fr.umontpellier.hai704i.hotel.contrat.DemandeRechercheOffres;
+import fr.umontpellier.hai704i.hotel.contrat.DemandeReservation;
 import fr.umontpellier.hai704i.hotel.contrat.ErreurPartenariat;
+import fr.umontpellier.hai704i.hotel.contrat.ErreurReservation;
 import fr.umontpellier.hai704i.hotel.contrat.OffreChambre;
+import fr.umontpellier.hai704i.hotel.contrat.ReservationRefuseeException;
 import fr.umontpellier.hai704i.hotel.contrat.ServiceHotel;
 import fr.umontpellier.hai704i.hotel.depot.DepotHotelMemoire;
+import fr.umontpellier.hai704i.hotel.metier.CommandeReservationMetier;
 import fr.umontpellier.hai704i.hotel.metier.CritereRechercheMetier;
 import fr.umontpellier.hai704i.hotel.metier.OffreCalculee;
 import fr.umontpellier.hai704i.hotel.metier.PartenariatRefuseException;
+import fr.umontpellier.hai704i.hotel.metier.RefusReservationMetierException;
+import fr.umontpellier.hai704i.hotel.metier.ResultatReservationMetier;
 import fr.umontpellier.hai704i.hotel.metier.ServiceMetierHotel;
 import jakarta.jws.WebService;
 import java.time.LocalDate;
@@ -49,6 +56,32 @@ public class PointAccesHotelImpl implements ServiceHotel {
         }
     }
 
+    @Override
+    public ConfirmationReservation reserverOffre(DemandeReservation demande) throws ReservationRefuseeException {
+        CommandeReservationMetier cmd = traduireReservation(demande);
+        try {
+            ResultatReservationMetier res = serviceMetier.reserverOffre(cmd);
+            return new ConfirmationReservation(
+                res.getReferenceReservation(),
+                res.getCleIdempotence(),
+                res.getNomHotel(),
+                res.getNumeroChambre(),
+                res.getCategorieChambre(),
+                res.getDateArrivee() != null ? res.getDateArrivee().toString() : "",
+                res.getDateDepart() != null ? res.getDateDepart().toString() : "",
+                res.getNomClient(),
+                res.getPrixTotal(),
+                res.getStatut()
+            );
+        } catch (RefusReservationMetierException ex) {
+            throw new ReservationRefuseeException(
+                ex.getMessage(),
+                new ErreurReservation(ex.getCodeErreur(), ex.getIdentifiantAgence(), ex.getCleIdempotence(), ex.getMessage()),
+                ex
+            );
+        }
+    }
+
     private CritereRechercheMetier traduireDemande(DemandeRechercheOffres demande) {
         if (demande == null) {
             return new CritereRechercheMetier(null, null, null, null, 1, 0, 0.0);
@@ -63,6 +96,22 @@ public class PointAccesHotelImpl implements ServiceHotel {
             demande.getNbPersonnes(),
             demande.getEtoilesMin(),
             demande.getPrixMax()
+        );
+    }
+
+    private CommandeReservationMetier traduireReservation(DemandeReservation demande) {
+        if (demande == null) {
+            return new CommandeReservationMetier(null, null, null, null, null, null, null, 1);
+        }
+        return new CommandeReservationMetier(
+            demande.getIdentifiantAgence(),
+            demande.getMotDePasse(),
+            demande.getCleIdempotence(),
+            demande.getIdentifiantOffre(),
+            parserDate(demande.getDateArrivee()),
+            parserDate(demande.getDateDepart()),
+            demande.getNomClient(),
+            demande.getNbPersonnes()
         );
     }
 

@@ -12,14 +12,14 @@
 
 ## 3. Structure du dépôt
 - `hotel/` : service web SOAP d'un hôtel organisé par responsabilités :
-  - `contrat/` : `ServiceHotel`, `DemandeRechercheOffres`, `OffreChambre`, `AgenceNonPartenaireException` (`@WebFault`), `ErreurPartenariat`
+  - `contrat/` : `ServiceHotel`, `DemandeRechercheOffres`, `OffreChambre`, `AgenceNonPartenaireException`, `ErreurPartenariat`, `DemandeReservation`, `ConfirmationReservation`, `ReservationRefuseeException`, `ErreurReservation`
   - `adaptateur/` : `PointAccesHotelImpl`
-  - `metier/` : `ServiceMetierHotel`, `CritereRechercheMetier`, `OffreCalculee`, `PartenariatRefuseException`
-  - `depot/` : `DepotHotel`, `DepotHotelMemoire`, `ChambreDonnee`
+  - `metier/` : `ServiceMetierHotel`, `CritereRechercheMetier`, `OffreCalculee`, `PartenariatRefuseException`, `CommandeReservationMetier`, `ResultatReservationMetier`, `RefusReservationMetierException`
+  - `depot/` : `DepotHotel`, `DepotHotelMemoire`, `ChambreDonnee`, `ReservationEnregistree`
   - point d'entrée : `LancerHotel`
 - `agence/` : client SOAP indépendant généré via `wsimport` (`src/main/wsdl/hotel.wsdl` + `hotel.xsd`) :
-  - `client/` : `ClientSoapHotel`, `RefusPartenariatClientException`
-  - `metier/` : `ServiceRechercheAgence`, `OffreAgence`
+  - `client/` : `ClientSoapHotel`, `RefusPartenariatClientException`, `RefusReservationClientException`
+  - `metier/` : `ServiceRechercheAgence`, `OffreAgence`, `ConfirmationAgence`
   - `cli/` : `ConsoleAgence`
   - point d'entrée : `LancerAgence`
 - `captures/` : captures WSDL, XSD, requêtes/réponses SOAP et fautes métier (`a3-faute-agence-non-partenaire.txt`, etc.).
@@ -27,8 +27,8 @@
 - `README.md` / `README.pdf` : guide de compilation, déploiement et exécution.
 - `liens.txt` : lien vers le dépôt GitHub (`https://github.com/Aurelien01codeur/HAI704I-TP2-SOAP.git`) et la vidéo si hébergée à l'extérieur.
 
-## 4. Compilation, démarrage et utilisation (état actuel : A4)
+## 4. Compilation, démarrage et utilisation (état actuel : A5)
 - Compiler le service hôtel : `cd hotel && mvn clean package`
 - Publier le service hôtel (port par défaut `8091`, ou port en argument) : `mvn exec:java` (ou `mvn exec:java -Dexec.args="8092"`)
 - Compiler le client agence (génération `wsimport` incluse) : `cd agence && mvn clean package`
-- Lancer la console agence : `mvn exec:java -Dexec.args="AGENCE_SOLEIL http://localhost:8091/hotel"` (ou avec plusieurs URL d'hôtels séparées par des espaces)
+- Lancer la console agence : `mvn exec:java -Dexec.args="AGENCE_SOLEIL mdp_soleil http://localhost:8091/hotel"` (ou avec plusieurs URL d'hôtels séparées par des espaces).

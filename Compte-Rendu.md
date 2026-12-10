@@ -19,6 +19,7 @@
    - [2.2. Étape A2 — Ce que le contrat expose, et ce qu'il cache](#22-étape-a2--ce-que-le-contrat-expose-et-ce-quil-cache)
    - [2.3. Étape A3 — Quand l'hôtel refuse : une faute métier dans le contrat](#23-étape-a3--quand-lhôtel-refuse--une-faute-métier-dans-le-contrat)
    - [2.4. Étape A4 — Un client indépendant : l'agence et sa console](#24-étape-a4--un-client-indépendant--lagence-et-sa-console)
+   - [2.5. Étape A5 — Réserver une offre : authentification, concurrence et idempotence](#25-étape-a5--réserver-une-offre--authentification-concurrence-et-idempotence)
 3. [Décisions de conception clés](#3-décisions-de-conception-clés)
 4. [Vérification du contrat sur le fil (Étape A7)](#4-vérification-du-contrat-sur-le-fil-étape-a7)
 5. [Synthèse et regard critique](#5-synthèse-et-regard-critique)
@@ -73,13 +74,19 @@ Ce TP vise à concevoir, publier et consommer une application distribuée reposa
 - **Génération par `wsimport`** : `jaxws-maven-plugin:4.0.5` génère le proxy et les types d'échange dans `fr.umontpellier.hai704i.agence.gen` à partir du contrat (`src/main/wsdl/hotel.wsdl` et `hotel.xsd`), tandis que l'URL d'endpoint cible est injectée dynamiquement à l'exécution via `BindingProvider.ENDPOINT_ADDRESS_PROPERTY`.
 - **Couches internes et CLI** : séparation entre `client.ClientSoapHotel` (appel SOAP + traduction de la faute en `RefusPartenariatClientException`), `metier.ServiceRechercheAgence` (agrégation multi-hôtels et tri par prix croissant) et `cli.ConsoleAgence` (boucle interactive `recherche` / `quitter`).
 
+### 2.5. Étape A5 — Réserver une offre : authentification, concurrence et idempotence
+- **Opération `reserverOffre`** : ajoutée au contrat `ServiceHotel` avec `DemandeReservation` (`identifiantAgence`, `motDePasse`, `cleIdempotence`, `identifiantOffre`, `dateArrivee`, `dateDepart`, `nomClient`, `nbPersonnes`), `ConfirmationReservation` et la faute métier `ReservationRefuseeException` (`@WebFault` portant `ErreurReservation`).
+- **Sécurité d'accès et concurrence** : vérification de l'identifiant d'agence et du mot de passe côté dépôt/métier, contrôle de la cohérence des dates, de la capacité et de l'absence de chevauchement de réservation sur la chambre demandée dans un bloc synchronisé sur `depot`.
+- **Idempotence** : association `(identifiantAgence, cleIdempotence)` stockée avec l'empreinte des paramètres de la réservation ; un rejeu identique retourne la confirmation existante (`CONFIRMEE_REJEU_IDEMPOTENT`) sans doublon, tandis qu'une réutilisation de clé avec d'autres paramètres lève `CONFLIT_IDEMPOTENCE`.
+- **Mise à jour du client `agence`** : régénération du proxy `wsimport`, ajout de la commande `reserver` dans `ConsoleAgence` et gestion explicite de `RefusReservationClientException`.
+
 ---
 
 ## 3. Décisions de conception clés
 - **Grain des opérations (A1)** : l'opération `rechercherOffres` est conçue à **gros grain** : une seule requête transporte l'ensemble des critères de recherche (`DemandeRechercheOffres`) et reçoit en retour une liste complète d'offres (`List<OffreChambre>`). Exposer des accesseurs distants un par un (`getVille()`, `getPrix()`, `getEtoiles()`) multiplierait les allers-retours réseau et la latence pour une même recherche, à l'inverse des bonnes pratiques d'architecture distribuée en SOAP/document-literal.
-- **Nature d'une offre (A5)** : *(à compléter à l'étape A5)*
-- **Idempotence / rejeu d'une demande (A5)** : *(à compléter à l'étape A5)*
-- **Distinction refus métier vs panne réseau (A5, A6)** : *(à compléter aux étapes A5 et A6)*
+- **Nature d'une offre (A5)** : une offre retournée par `rechercherOffres` est une **projection calculée et non verrouillée** à l'instant de la consultation (identifiant porteur de la chambre et de la durée, catégorie, capacité, prix total calculé selon les dates). Elle ne réserve pas la chambre tant que `reserverOffre` n'a pas abouti ; la disponibilité effective est vérifiée atomiquement au moment de la réservation sur la période `[dateArrivee, dateDepart)`.
+- **Idempotence / rejeu d'une demande (A5)** : en réseau distribué, un timeout ou une perte de réponse après traitement côté serveur peut amener l'agence à rejouer la même demande de réservation. Chaque réservation porte une `cleIdempotence` portée par l'agence : si `(identifiantAgence, cleIdempotence)` existe déjà avec la même empreinte de paramètres, l'hôtel renvoie la confirmation initiale (`CONFIRMEE_REJEU_IDEMPOTENT`) sans créer une seconde réservation ni bloquer une autre période ; si la clé est réutilisée avec des paramètres modifiés, l'hôtel lève `CONFLIT_IDEMPOTENCE`.
+- **Distinction refus métier vs panne réseau (A5, A6)** : un **refus métier** (`AgenceNonPartenaireException`, `ReservationRefuseeException`) correspond à une réponse SOAP structurée (HTTP 500 avec `<S:Fault>` et `<detail>`) lorsque la requête atteint le service mais viole une règle applicative (agence non partenaire, mot de passe invalide, chambre indisponible, conflit d'idempotence) : il ne doit pas être traité comme une panne transport. À l'inverse, une **panne réseau ou d'indisponibilité** (service arrêté, port fermé, timeout HTTP/SOAP) se traduit côté client par une exception d'exécution/transport (`WebServiceException` / `RuntimeException`), ce qui permet à l'agence d'isoler un hôtel défaillant sans faire échouer l'agrégation multi-hôtels.
 
 ---
 
