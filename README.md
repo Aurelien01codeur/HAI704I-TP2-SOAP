@@ -11,27 +11,19 @@
 - **Environnement de développement** : Ubuntu Linux (`dptinfo-pret`), éditeur et ligne de commande (`mvn`, `curl`).
 
 ## 3. Structure du dépôt
-- `hotel/` : service web SOAP d'un hôtel organisé par responsabilités :
-  - `contrat/` : `ServiceHotel`, `DemandeRechercheOffres`, `OffreChambre`, `AgenceNonPartenaireException`, `ErreurPartenariat`, `DemandeReservation`, `ConfirmationReservation`, `ReservationRefuseeException`, `ErreurReservation`
-  - `adaptateur/` : `PointAccesHotelImpl`
-  - `metier/` : `ServiceMetierHotel`, `CritereRechercheMetier`, `OffreCalculee`, `PartenariatRefuseException`, `CommandeReservationMetier`, `ResultatReservationMetier`, `RefusReservationMetierException`
-  - `depot/` : `DepotHotel`, `DepotHotelMemoire`, `ChambreDonnee`, `ReservationEnregistree`
-  - point d'entrée : `LancerHotel`
-- `agence/` : client SOAP indépendant généré via `wsimport` (`src/main/wsdl/hotel.wsdl` + `hotel.xsd`) :
-  - `client/` : `ClientSoapHotel`, `RefusPartenariatClientException`, `RefusReservationClientException`
-  - `metier/` : `ServiceRechercheAgence`, `OffreAgence`, `ConfirmationAgence`
-  - `cli/` : `ConsoleAgence`
-  - point d'entrée : `LancerAgence`
-- `captures/` : captures WSDL, XSD, requêtes/réponses SOAP et fautes métier (`a3-faute-agence-non-partenaire.txt`, etc.).
-- `Compte-Rendu.md` / `Compte-Rendu.pdf` : rapport d'ingénierie détaillé.
-- `README.md` / `README.pdf` : guide de compilation, déploiement et exécution.
+- `hotel/` : service web SOAP d'un hôtel (`contrat`, `adaptateur`, `metier`, `depot`, `LancerHotel`).
+- `agence/` : client SOAP indépendant généré via `wsimport` (`client`, `metier`, `cli`, `LancerAgence`, `src/main/wsdl/hotel.wsdl` + `hotel.xsd`).
+- `captures/` : captures WSDL, XSD, requêtes/réponses SOAP et fautes métier (`a3-*`, `a7-*`).
+- `Compte-Rendu.md` : rapport d'ingénierie détaillé.
+- `README.md` : guide de compilation, déploiement et exécution.
 - `liens.txt` : lien vers le dépôt GitHub (`https://github.com/Aurelien01codeur/HAI704I-TP2-SOAP.git`) et la vidéo si hébergée à l'extérieur.
 
-## 4. Compilation, démarrage et utilisation (état actuel : A6)
-- Compiler le service hôtel : `cd hotel && mvn clean package`
-- Publier un ou plusieurs hôtels en processus distincts :
-  - `mvn exec:java -Dexec.args='8091 "Hotel Languedoc" Montpellier 4 mdp_soleil mdp_azur'`
-  - `mvn exec:java -Dexec.args='8092 "Hotel Mediterranee" Montpellier 3 mdp_soleil mdp_azur'`
-- Compiler le client agence (génération `wsimport` incluse) : `cd agence && mvn clean package`
-- Lancer la console agence sur plusieurs hôtels :
-  - `mvn exec:java -Dexec.args="AGENCE_SOLEIL mdp_soleil http://localhost:8091/hotel http://localhost:8092/hotel"`
+## 4. Compilation, démarrage et utilisation
+1. Compiler le service hôtel : `cd hotel && mvn clean package`
+2. Publier un ou plusieurs hôtels en processus distincts :
+   `mvn exec:java -Dexec.args='8091 "Hotel Languedoc" Montpellier 4 mdp_soleil mdp_azur'`
+   `mvn exec:java -Dexec.args='8092 "Hotel Mediterranee" Montpellier 3 mdp_soleil mdp_azur'`
+3. Compiler le client agence (`wsimport` inclus) : `cd agence && mvn clean package`
+4. Lancer la console agence :
+   `mvn exec:java -Dexec.args="AGENCE_SOLEIL mdp_soleil http://localhost:8091/hotel http://localhost:8092/hotel"`
+   Commandes : `recherche`, `reserver`, `quitter`.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:hot="http://hotel.hai704i.umontpellier.fr/">
+  <soapenv:Body>
+    <hot:rechercherOffres>
+      <demande>
+        <identifiantAgence>AGENCE_SOLEIL</identifiantAgence>
+        <ville>Montpellier</ville>
+        <dateArrivee>2027-04-10</dateArrivee>
+        <dateDepart>2027-04-12</dateDepart>
+        <nbPersonnes>2</nbPersonnes>
+        <etoilesMin>4</etoilesMin>
+        <prixMax>300.0</prixMax>
+      </demande>
+    </hot:rechercherOffres>
+  </soapenv:Body>
+</soapenv:Envelope>

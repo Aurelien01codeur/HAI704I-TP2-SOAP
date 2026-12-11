@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:hot="http://hotel.hai704i.umontpellier.fr/">
+  <soapenv:Body>
+    <hot:reserverOffre>
+      <demande>
+        <identifiantAgence>AGENCE_SOLEIL</identifiantAgence>
+        <motDePasse>mauvais_mdp</motDePasse>
+        <cleIdempotence>CLE-A7-002</cleIdempotence>
+        <identifiantOffre>HOTELLANGUEDOC-101-2N</identifiantOffre>
+        <dateArrivee>2027-04-10</dateArrivee>
+        <dateDepart>2027-04-12</dateDepart>
+        <nomClient>Camille Laurent</nomClient>
+        <nbPersonnes>2</nbPersonnes>
+      </demande>
+    </hot:reserverOffres>
+  </soapenv:Body>
+</soapenv:Envelope>

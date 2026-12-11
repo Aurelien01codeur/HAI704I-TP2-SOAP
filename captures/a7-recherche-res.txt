@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Date: Fri, 11 Dec 2026 22:05:42 GMT
+Transfer-encoding: chunked
+Content-type: text/xml; charset=utf-8
+
+<?xml version='1.0' encoding='UTF-8'?><S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:rechercherOffresResponse xmlns:ns2="http://hotel.hai704i.umontpellier.fr/"><offre><identifiantOffre>HOTELLANGUEDOC-101-2N</identifiantOffre><nomHotel>Hotel Languedoc</nomHotel><ville>Montpellier</ville><etoiles>4</etoiles><categorieChambre>Chambre Standard</categorieChambre><capaciteMax>2</capaciteMax><prixTotal>150.0</prixTotal></offre><offre><identifiantOffre>HOTELLANGUEDOC-204-2N</identifiantOffre><nomHotel>Hotel Languedoc</nomHotel><ville>Montpellier</ville><etoiles>4</etoiles><categorieChambre>Chambre Superieure</categorieChambre><capaciteMax>3</capaciteMax><prixTotal>220.0</prixTotal></offre></ns2:rechercherOffresResponse></S:Body></S:Envelope>
