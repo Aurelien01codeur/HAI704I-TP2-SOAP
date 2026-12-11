@@ -20,6 +20,7 @@
    - [2.3. Étape A3 — Quand l'hôtel refuse : une faute métier dans le contrat](#23-étape-a3--quand-lhôtel-refuse--une-faute-métier-dans-le-contrat)
    - [2.4. Étape A4 — Un client indépendant : l'agence et sa console](#24-étape-a4--un-client-indépendant--lagence-et-sa-console)
    - [2.5. Étape A5 — Réserver une offre : authentification, concurrence et idempotence](#25-étape-a5--réserver-une-offre--authentification-concurrence-et-idempotence)
+   - [2.6. Étape A6 — Plusieurs hôtels, tolérance aux pannes et journalisation](#26-étape-a6--plusieurs-hôtels-tolérance-aux-pannes-et-journalisation)
 3. [Décisions de conception clés](#3-décisions-de-conception-clés)
 4. [Vérification du contrat sur le fil (Étape A7)](#4-vérification-du-contrat-sur-le-fil-étape-a7)
 5. [Synthèse et regard critique](#5-synthèse-et-regard-critique)
@@ -79,6 +80,11 @@ Ce TP vise à concevoir, publier et consommer une application distribuée reposa
 - **Sécurité d'accès et concurrence** : vérification de l'identifiant d'agence et du mot de passe côté dépôt/métier, contrôle de la cohérence des dates, de la capacité et de l'absence de chevauchement de réservation sur la chambre demandée dans un bloc synchronisé sur `depot`.
 - **Idempotence** : association `(identifiantAgence, cleIdempotence)` stockée avec l'empreinte des paramètres de la réservation ; un rejeu identique retourne la confirmation existante (`CONFIRMEE_REJEU_IDEMPOTENT`) sans doublon, tandis qu'une réutilisation de clé avec d'autres paramètres lève `CONFLIT_IDEMPOTENCE`.
 - **Mise à jour du client `agence`** : régénération du proxy `wsimport`, ajout de la commande `reserver` dans `ConsoleAgence` et gestion explicite de `RefusReservationClientException`.
+
+### 2.6. Étape A6 — Plusieurs hôtels, tolérance aux pannes et journalisation
+- **Déploiement multi-processus** : `LancerHotel` accepte le port, le nom d'hôtel, la ville, le classement en étoiles et les mots de passe partenaires en arguments, permettant de démarrer plusieurs instances indépendantes (par ex. `8091` et `8092`).
+- **Tolérance aux pannes partielles** : lors d'une recherche multi-hôtels, si un hôtel est arrêté ou inaccessible (`RuntimeException` / erreur transport) ou refuse le partenariat (`RefusPartenariatClientException`), l'agence trace l'incident et poursuit l'agrégation sur les hôtels joignables.
+- **Journalisation** : ajout de logs horodatés sur les opérations `RECHERCHE` et `RESERVATION` (succès, rejeu idempotent, refus métier) dans `PointAccesHotelImpl` et au démarrage de `LancerHotel`.
 
 ---
 

@@ -27,8 +27,11 @@
 - `README.md` / `README.pdf` : guide de compilation, déploiement et exécution.
 - `liens.txt` : lien vers le dépôt GitHub (`https://github.com/Aurelien01codeur/HAI704I-TP2-SOAP.git`) et la vidéo si hébergée à l'extérieur.
 
-## 4. Compilation, démarrage et utilisation (état actuel : A5)
+## 4. Compilation, démarrage et utilisation (état actuel : A6)
 - Compiler le service hôtel : `cd hotel && mvn clean package`
-- Publier le service hôtel (port par défaut `8091`, ou port en argument) : `mvn exec:java` (ou `mvn exec:java -Dexec.args="8092"`)
+- Publier un ou plusieurs hôtels en processus distincts :
+  - `mvn exec:java -Dexec.args='8091 "Hotel Languedoc" Montpellier 4 mdp_soleil mdp_azur'`
+  - `mvn exec:java -Dexec.args='8092 "Hotel Mediterranee" Montpellier 3 mdp_soleil mdp_azur'`
 - Compiler le client agence (génération `wsimport` incluse) : `cd agence && mvn clean package`
-- Lancer la console agence : `mvn exec:java -Dexec.args="AGENCE_SOLEIL mdp_soleil http://localhost:8091/hotel"` (ou avec plusieurs URL d'hôtels séparées par des espaces).
+- Lancer la console agence sur plusieurs hôtels :
+  - `mvn exec:java -Dexec.args="AGENCE_SOLEIL mdp_soleil http://localhost:8091/hotel http://localhost:8092/hotel"`
