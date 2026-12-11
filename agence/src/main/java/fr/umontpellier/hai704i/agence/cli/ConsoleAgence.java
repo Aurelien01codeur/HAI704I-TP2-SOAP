@@ -4,6 +4,8 @@ import fr.umontpellier.hai704i.agence.client.RefusReservationClientException;
 import fr.umontpellier.hai704i.agence.metier.ConfirmationAgence;
 import fr.umontpellier.hai704i.agence.metier.OffreAgence;
 import fr.umontpellier.hai704i.agence.metier.ServiceRechercheAgence;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -50,21 +52,15 @@ public class ConsoleAgence {
     }
 
     private void executerRecherche(Scanner scanner) {
-        System.out.print("Ville : ");
-        String ville = scanner.nextLine().trim();
-
-        System.out.print("Date arrivee (AAAA-MM-JJ) : ");
-        String dateArrivee = scanner.nextLine().trim();
-
-        System.out.print("Date depart (AAAA-MM-JJ) : ");
-        String dateDepart = scanner.nextLine().trim();
-
+        String ville = lireNonVide(scanner, "Ville : ");
+        LocalDate arrivee = lireDate(scanner, "Date arrivee (AAAA-MM-JJ) : ");
+        LocalDate depart = lireDateApres(scanner, "Date depart (AAAA-MM-JJ) : ", arrivee);
         int nbPersonnes = lireEntier(scanner, "Nombre de personnes : ", 1);
         int etoilesMin = lireEntier(scanner, "Etoiles minimum (0 si indifferent) : ", 0);
         double prixMax = lireDouble(scanner, "Prix total maximum (0 si indifferent) : ", 0.0);
 
         List<OffreAgence> offres = serviceRecherche.rechercherOffres(
-            ville, dateArrivee, dateDepart, nbPersonnes, etoilesMin, prixMax
+            ville, arrivee.toString(), depart.toString(), nbPersonnes, etoilesMin, prixMax
         );
         dernieresOffres.clear();
         dernieresOffres.addAll(offres);
@@ -77,14 +73,8 @@ public class ConsoleAgence {
         for (int i = 0; i < offres.size(); i++) {
             OffreAgence o = offres.get(i);
             System.out.printf("  [%d] %s (%d*) - %s | %s | cap. %d | %.2f EUR | ref: %s%n",
-                i + 1,
-                o.getNomHotel(),
-                o.getEtoiles(),
-                o.getVille(),
-                o.getCategorieChambre(),
-                o.getCapaciteMax(),
-                o.getPrixTotal(),
-                o.getIdentifiantOffre()
+                i + 1, o.getNomHotel(), o.getEtoiles(), o.getVille(),
+                o.getCategorieChambre(), o.getCapaciteMax(), o.getPrixTotal(), o.getIdentifiantOffre()
             );
         }
     }
@@ -117,28 +107,24 @@ public class ConsoleAgence {
                     return;
                 }
             } else {
-                System.out.print("URL hotel (ex: http://localhost:8091/hotel) : ");
-                urlHotel = scanner.nextLine().trim();
-                System.out.print("Identifiant offre ou chambre (ex: HOTELLANGUEDOC-101-2N) : ");
-                idOffre = scanner.nextLine().trim();
+                urlHotel = lireNonVide(scanner, "URL hotel (ex: http://localhost:8091/hotel) : ");
+                idOffre = lireNonVide(scanner, "Identifiant offre ou chambre : ");
             }
         } else {
-            System.out.print("URL hotel (ex: http://localhost:8091/hotel) : ");
-            urlHotel = scanner.nextLine().trim();
-            System.out.print("Identifiant offre ou chambre (ex: HOTELLANGUEDOC-101-2N) : ");
-            idOffre = scanner.nextLine().trim();
+            urlHotel = lireNonVide(scanner, "URL hotel (ex: http://localhost:8091/hotel) : ");
+            idOffre = lireNonVide(scanner, "Identifiant offre ou chambre : ");
         }
 
-        System.out.print("Date arrivee (AAAA-MM-JJ) : ");
-        String dateArrivee = scanner.nextLine().trim();
-
-        System.out.print("Date depart (AAAA-MM-JJ) : ");
-        String dateDepart = scanner.nextLine().trim();
-
-        System.out.print("Nom du client : ");
-        String nomClient = scanner.nextLine().trim();
-
+        LocalDate arrivee = lireDate(scanner, "Date arrivee (AAAA-MM-JJ) : ");
+        LocalDate depart = lireDateApres(scanner, "Date depart (AAAA-MM-JJ) : ", arrivee);
+        String nomVoyageur = lireNonVide(scanner, "Nom du voyageur : ");
+        String prenomVoyageur = lireNonVide(scanner, "Prenom du voyageur : ");
         int nbPersonnes = lireEntier(scanner, "Nombre de personnes : ", 1);
+
+        String numeroCarte = lireNonVide(scanner, "Numero de carte fictif : ");
+        int moisExp = lireEntier(scanner, "Mois expiration (1-12) : ", 12);
+        int anneeExp = lireEntier(scanner, "Annee expiration (ex: 2028) : ", 2028);
+        String cvc = lireNonVide(scanner, "CVC fictif : ");
 
         String cleGeneree = "CLE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         System.out.print("Cle d'idempotence (Entree pour '" + cleGeneree + "') : ");
@@ -147,19 +133,13 @@ public class ConsoleAgence {
 
         try {
             ConfirmationAgence conf = serviceRecherche.reserverOffre(
-                urlHotel, cleIdempotence, idOffre, dateArrivee, dateDepart, nomClient, nbPersonnes
+                urlHotel, cleIdempotence, idOffre, arrivee.toString(), depart.toString(),
+                nomVoyageur, prenomVoyageur, nbPersonnes, numeroCarte, moisExp, anneeExp, cvc
             );
             System.out.printf("Reservation %s | ref: %s | cle: %s | %s (ch. %s, %s) | %s -> %s | client: %s | %.2f EUR%n",
-                conf.getStatut(),
-                conf.getReferenceReservation(),
-                conf.getCleIdempotence(),
-                conf.getNomHotel(),
-                conf.getNumeroChambre(),
-                conf.getCategorieChambre(),
-                conf.getDateArrivee(),
-                conf.getDateDepart(),
-                conf.getNomClient(),
-                conf.getPrixTotal()
+                conf.getStatut(), conf.getReferenceReservation(), conf.getCleIdempotence(),
+                conf.getNomHotel(), conf.getNumeroChambre(), conf.getCategorieChambre(),
+                conf.getDateArrivee(), conf.getDateDepart(), conf.getNomClient(), conf.getPrixTotal()
             );
         } catch (RefusReservationClientException ex) {
             System.out.println("[Refus reservation] " + ex.getCodeErreur()
@@ -168,6 +148,39 @@ public class ConsoleAgence {
                     + " -> " + ex.getMessage());
         } catch (RuntimeException ex) {
             System.out.println("[Erreur technique reservation] " + ex.getMessage());
+        }
+    }
+
+    private String lireNonVide(Scanner scanner, String invite) {
+        while (true) {
+            System.out.print(invite);
+            String saisie = scanner.nextLine().trim();
+            if (!saisie.isEmpty()) {
+                return saisie;
+            }
+            System.out.println("Champ obligatoire, reessayez.");
+        }
+    }
+
+    private LocalDate lireDate(Scanner scanner, String invite) {
+        while (true) {
+            System.out.print(invite);
+            String saisie = scanner.nextLine().trim();
+            try {
+                return LocalDate.parse(saisie);
+            } catch (DateTimeParseException ex) {
+                System.out.println("Date invalide (format attendu AAAA-MM-JJ).");
+            }
+        }
+    }
+
+    private LocalDate lireDateApres(Scanner scanner, String invite, LocalDate debut) {
+        while (true) {
+            LocalDate fin = lireDate(scanner, invite);
+            if (fin.isAfter(debut)) {
+                return fin;
+            }
+            System.out.println("La date de depart doit etre posterieure a la date d'arrivee.");
         }
     }
 

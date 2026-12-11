@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-// Logique metier de l'agence : agrege les offres et orchestre les reservations sans annotation SOAP.
 public class ServiceRechercheAgence {
 
     private final String identifiantAgence;
@@ -55,7 +54,8 @@ public class ServiceRechercheAgence {
 
     public ConfirmationAgence reserverOffre(String urlHotel, String cleIdempotence, String identifiantOffre,
                                             String dateArrivee, String dateDepart,
-                                            String nomClient, int nbPersonnes)
+                                            String nomVoyageur, String prenomVoyageur, int nbPersonnes,
+                                            String numeroCarte, int moisExpiration, int anneeExpiration, String cvc)
             throws RefusReservationClientException {
         ClientSoapHotel cible = null;
         for (ClientSoapHotel c : clientsHotels) {
@@ -73,7 +73,8 @@ public class ServiceRechercheAgence {
 
         ConfirmationReservation conf = cible.reserverOffre(
             identifiantAgence, motDePasse, cleIdempotence, identifiantOffre,
-            dateArrivee, dateDepart, nomClient, nbPersonnes
+            dateArrivee, dateDepart, nomVoyageur, prenomVoyageur, nbPersonnes,
+            numeroCarte, moisExpiration, anneeExpiration, cvc
         );
         return new ConfirmationAgence(
             conf.getReferenceReservation(),

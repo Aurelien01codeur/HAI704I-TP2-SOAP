@@ -2,6 +2,7 @@ package fr.umontpellier.hai704i.agence.client;
 
 import fr.umontpellier.hai704i.agence.gen.AgenceNonPartenaireException;
 import fr.umontpellier.hai704i.agence.gen.ConfirmationReservation;
+import fr.umontpellier.hai704i.agence.gen.CoordonneesPaiement;
 import fr.umontpellier.hai704i.agence.gen.DemandeRechercheOffres;
 import fr.umontpellier.hai704i.agence.gen.DemandeReservation;
 import fr.umontpellier.hai704i.agence.gen.ErreurPartenariat;
@@ -14,8 +15,10 @@ import jakarta.xml.ws.BindingProvider;
 import java.util.List;
 import java.util.Map;
 
-// Encapsule le proxy SOAP genere par wsimport et isole les types JAX-WS hors du metier.
 public class ClientSoapHotel {
+
+    private static final int TIMEOUT_CONNEXION_MS = 3000;
+    private static final int TIMEOUT_REQUETE_MS = 5000;
 
     private final String urlEndpoint;
     private final ServiceHotelWeb serviceFactory;
@@ -31,8 +34,11 @@ public class ClientSoapHotel {
 
     private ServiceHotel creerPort() {
         ServiceHotel port = serviceFactory.getPointAccesHotelImplPort();
-        Map<String, Object> requestContext = ((BindingProvider) port).getRequestContext();
-        requestContext.put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, urlEndpoint);
+        Map<String, Object> ctx = ((BindingProvider) port).getRequestContext();
+        ctx.put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, urlEndpoint);
+        // Delais d'attente Metro / JAX-WS pour eviter de figer l'agence
+        ctx.put("com.sun.xml.ws.connect.timeout", TIMEOUT_CONNEXION_MS);
+        ctx.put("com.sun.xml.ws.request.timeout", TIMEOUT_REQUETE_MS);
         return port;
     }
 
@@ -65,9 +71,16 @@ public class ClientSoapHotel {
     public ConfirmationReservation reserverOffre(String identifiantAgence, String motDePasse,
                                                String cleIdempotence, String identifiantOffre,
                                                String dateArrivee, String dateDepart,
-                                               String nomClient, int nbPersonnes)
+                                               String nomVoyageur, String prenomVoyageur, int nbPersonnes,
+                                               String numeroCarte, int moisExpiration, int anneeExpiration, String cvc)
             throws RefusReservationClientException {
         ServiceHotel port = creerPort();
+
+        CoordonneesPaiement paiement = new CoordonneesPaiement();
+        paiement.setNumeroCarte(numeroCarte);
+        paiement.setMoisExpiration(moisExpiration);
+        paiement.setAnneeExpiration(anneeExpiration);
+        paiement.setCvc(cvc);
 
         DemandeReservation demande = new DemandeReservation();
         demande.setIdentifiantAgence(identifiantAgence);
@@ -76,8 +89,10 @@ public class ClientSoapHotel {
         demande.setIdentifiantOffre(identifiantOffre);
         demande.setDateArrivee(dateArrivee);
         demande.setDateDepart(dateDepart);
-        demande.setNomClient(nomClient);
+        demande.setNomVoyageur(nomVoyageur);
+        demande.setPrenomVoyageur(prenomVoyageur);
         demande.setNbPersonnes(nbPersonnes);
+        demande.setPaiement(paiement);
 
         try {
             return port.reserverOffre(demande);

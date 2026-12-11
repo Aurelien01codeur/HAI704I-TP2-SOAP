@@ -3,13 +3,13 @@ package fr.umontpellier.hai704i.hotel.metier;
 import fr.umontpellier.hai704i.hotel.depot.ChambreDonnee;
 import fr.umontpellier.hai704i.hotel.depot.DepotHotel;
 import fr.umontpellier.hai704i.hotel.depot.ReservationEnregistree;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
-// Logique metier de l'hotel : aucune annotation SOAP ni dependance aux DTO du contrat.
 public class ServiceMetierHotel {
 
     private final DepotHotel depot;
@@ -48,13 +48,14 @@ public class ServiceMetierHotel {
         }
 
         int personnesRequises = Math.max(1, critere.getNbPersonnes());
+        double coeffAgence = depot.coefficientTarifAgence(agence.trim());
         List<OffreCalculee> resultats = new ArrayList<>();
 
         for (ChambreDonnee chambre : depot.listerChambres()) {
             if (chambre.getCapaciteMax() < personnesRequises) {
                 continue;
             }
-            double prixTotal = chambre.getPrixNuitDeBase() * nuitees;
+            double prixTotal = Math.round(chambre.getPrixNuitDeBase() * nuitees * coeffAgence * 100.0) / 100.0;
             if (critere.getPrixMax() > 0 && prixTotal > critere.getPrixMax()) {
                 continue;
             }
@@ -88,12 +89,12 @@ public class ServiceMetierHotel {
                 "L'agence '" + (agence.isEmpty() ? "<absente>" : agence) + "' n'est pas partenaire de " + depot.getNomHotel()
             );
         }
-        if (!depot.verifierMotDePasseAgence(agence, cmd.getMotDePasse())) {
+        if (!depot.verifierSecretAgence(agence, cmd.getSecretPresente())) {
             throw new RefusReservationMetierException(
                 "AUTHENTIFICATION_ECHOUEE",
                 agence,
                 cle.isEmpty() ? "<absente>" : cle,
-                "Mot de passe invalide pour l'agence '" + agence + "'."
+                "Secret invalide pour l'agence '" + agence + "'."
             );
         }
         if (cle.isEmpty()) {
@@ -113,14 +114,17 @@ public class ServiceMetierHotel {
                 "Les dates d'arrivee et de depart sont invalides ou incoherentes."
             );
         }
-        if (cmd.getNomClient() == null || cmd.getNomClient().isBlank()) {
+        String nom = (cmd.getNomVoyageur() != null) ? cmd.getNomVoyageur().trim() : "";
+        String prenom = (cmd.getPrenomVoyageur() != null) ? cmd.getPrenomVoyageur().trim() : "";
+        if (nom.isEmpty() || prenom.isEmpty()) {
             throw new RefusReservationMetierException(
-                "CLIENT_INVALIDE",
+                "VOYAGEUR_INVALIDE",
                 agence,
                 cle,
-                "Le nom du client est obligatoire."
+                "Le nom et le prenom du voyageur principal sont obligatoires."
             );
         }
+        validerPaiementFictif(cmd, agence, cle);
 
         String numeroChambre = extraireNumeroChambre(cmd.getIdentifiantOffre());
         Optional<ChambreDonnee> optChambre = depot.trouverChambreParNumero(numeroChambre);
@@ -145,11 +149,14 @@ public class ServiceMetierHotel {
         }
 
         long nuitees = ChronoUnit.DAYS.between(cmd.getDateArrivee(), cmd.getDateDepart());
-        double prixTotal = chambre.getPrixNuitDeBase() * nuitees;
+        double coeffAgence = depot.coefficientTarifAgence(agence);
+        double prixTotal = Math.round(chambre.getPrixNuitDeBase() * nuitees * coeffAgence * 100.0) / 100.0;
+        String nomComplet = prenom + " " + nom;
         String empreinte = construireEmpreinte(agence, chambre.getNumero(), cmd.getDateArrivee(),
-                cmd.getDateDepart(), cmd.getNomClient().trim(), personnes, prixTotal);
+                cmd.getDateDepart(), nomComplet, personnes, prixTotal);
 
         synchronized (depot) {
+            // Rejeu verifie avant la disponibilite : une demande deja confirmee a pu occuper la chambre
             Optional<ReservationEnregistree> existante = depot.trouverReservationParCle(agence, cle);
             if (existante.isPresent()) {
                 ReservationEnregistree r = existante.get();
@@ -184,6 +191,8 @@ public class ServiceMetierHotel {
                 );
             }
 
+            // Seuls les 4 derniers chiffres de la carte fictive sont conserves ; le CVC est ignore
+            String quatreDerniers = masquerNumeroCarte(cmd.getNumeroCarte());
             String reference = "RES-" + depot.getNomHotel().replaceAll("\\s+", "").toUpperCase()
                     + "-" + compteurReservations.incrementAndGet();
             ReservationEnregistree nouvelle = new ReservationEnregistree(
@@ -194,7 +203,8 @@ public class ServiceMetierHotel {
                 chambre.getCategorie(),
                 cmd.getDateArrivee(),
                 cmd.getDateDepart(),
-                cmd.getNomClient().trim(),
+                nomComplet,
+                quatreDerniers,
                 prixTotal,
                 empreinte
             );
@@ -215,11 +225,51 @@ public class ServiceMetierHotel {
         }
     }
 
+    private void validerPaiementFictif(CommandeReservationMetier cmd, String agence, String cle)
+            throws RefusReservationMetierException {
+        String num = (cmd.getNumeroCarte() != null) ? cmd.getNumeroCarte().replaceAll("\\s+", "") : "";
+        if (!num.matches("\\d{12,19}")) {
+            throw new RefusReservationMetierException(
+                "PAIEMENT_INVALIDE", agence, cle, "Numero de carte fictif invalide (12 a 19 chiffres)."
+            );
+        }
+        int mois = cmd.getMoisExpiration();
+        if (mois < 1 || mois > 12) {
+            throw new RefusReservationMetierException(
+                "PAIEMENT_INVALIDE", agence, cle, "Mois d'expiration invalide (1 a 12)."
+            );
+        }
+        LocalDate aujourdHui = LocalDate.now();
+        int annee = cmd.getAnneeExpiration();
+        if (annee < aujourdHui.getYear()
+                || (annee == aujourdHui.getYear() && mois < aujourdHui.getMonthValue())) {
+            throw new RefusReservationMetierException(
+                "PAIEMENT_INVALIDE", agence, cle, "Date d'expiration de carte revolue."
+            );
+        }
+        String cvc = (cmd.getCvc() != null) ? cmd.getCvc().trim() : "";
+        if (!cvc.matches("\\d{3,4}")) {
+            throw new RefusReservationMetierException(
+                "PAIEMENT_INVALIDE", agence, cle, "CVC invalide (3 ou 4 chiffres)."
+            );
+        }
+    }
+
+    private String masquerNumeroCarte(String numeroCarte) {
+        if (numeroCarte == null) {
+            return "****";
+        }
+        String chiffres = numeroCarte.replaceAll("\\D", "");
+        if (chiffres.length() <= 4) {
+            return chiffres;
+        }
+        return chiffres.substring(chiffres.length() - 4);
+    }
+
     private String extraireNumeroChambre(String identifiantOffre) {
         if (identifiantOffre == null || identifiantOffre.isBlank()) {
             return "";
         }
-        // Accepte un identifiant d'offre type "HOTELLANGUEDOC-101-2N" ou directement "101"
         String[] parties = identifiantOffre.trim().split("-");
         if (parties.length >= 2) {
             return parties[1].trim();
@@ -227,8 +277,8 @@ public class ServiceMetierHotel {
         return identifiantOffre.trim();
     }
 
-    private String construireEmpreinte(String agence, String numChambre, java.time.LocalDate arrivee,
-                                       java.time.LocalDate depart, String client, int personnes, double prix) {
+    private String construireEmpreinte(String agence, String numChambre, LocalDate arrivee,
+                                       LocalDate depart, String client, int personnes, double prix) {
         return agence + "|" + numChambre + "|" + arrivee + "|" + depart + "|" + client.toLowerCase() + "|" + personnes + "|" + prix;
     }
 }

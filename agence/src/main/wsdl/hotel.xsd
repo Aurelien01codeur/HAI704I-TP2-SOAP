@@ -26,8 +26,19 @@
 <xs:element name="identifiantOffre" type="xs:string" minOccurs="0"/>
 <xs:element name="dateArrivee" type="xs:string" minOccurs="0"/>
 <xs:element name="dateDepart" type="xs:string" minOccurs="0"/>
-<xs:element name="nomClient" type="xs:string" minOccurs="0"/>
+<xs:element name="nomVoyageur" type="xs:string" minOccurs="0"/>
+<xs:element name="prenomVoyageur" type="xs:string" minOccurs="0"/>
 <xs:element name="nbPersonnes" type="xs:int"/>
+<xs:element name="paiement" type="tns:coordonneesPaiement" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="coordonneesPaiement">
+<xs:sequence>
+<xs:element name="numeroCarte" type="xs:string" minOccurs="0"/>
+<xs:element name="moisExpiration" type="xs:int"/>
+<xs:element name="anneeExpiration" type="xs:int"/>
+<xs:element name="cvc" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 

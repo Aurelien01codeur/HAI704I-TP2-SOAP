@@ -1,9 +1,6 @@
 HTTP/1.1 500 Internal Server Error
-Date: Fri, 11 Dec 2026 22:05:42 GMT
+Date: Fri, 11 Dec 2026 22:22:13 GMT
 Transfer-encoding: chunked
 Content-type: text/xml; charset=utf-8
 
-<?xml version='1.0' encoding='UTF-8'?><S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><S:Fault xmlns:ns4="http://www.w3.org/2003/05/soap-envelope"><faultcode>S:Server</faultcode><faultstring>jakarta.xml.bind.UnmarshalException
- - with linked exception:
-[com.ctc.wstx.exc.WstxParsingException: Unexpected close tag &lt;/hot:reserverOffres&gt;; expected &lt;/hot:reserverOffre&gt;.
- at [row,col {unknown-source}]: [15,24]]</faultstring></S:Fault></S:Body></S:Envelope>
+<?xml version='1.0' encoding='UTF-8'?><S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><S:Fault xmlns:ns4="http://www.w3.org/2003/05/soap-envelope"><faultcode>S:Server</faultcode><faultstring>Secret invalide pour l'agence 'AGENCE_SOLEIL'.</faultstring><detail><ns2:ReservationRefuseeFault xmlns:ns2="http://hotel.hai704i.umontpellier.fr/"><codeErreur>AUTHENTIFICATION_ECHOUEE</codeErreur><identifiantAgence>AGENCE_SOLEIL</identifiantAgence><cleIdempotence>CLE-A7-002</cleIdempotence><messageDetail>Secret invalide pour l'agence 'AGENCE_SOLEIL'.</messageDetail></ns2:ReservationRefuseeFault></detail></S:Fault></S:Body></S:Envelope>

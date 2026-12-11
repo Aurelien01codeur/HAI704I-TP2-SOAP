@@ -1,29 +1,43 @@
 package fr.umontpellier.hai704i.hotel.depot;
 
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
-// Implementation du depot en memoire avec un jeu de donnees fictif et etat de reservation.
 public class DepotHotelMemoire implements DepotHotel {
+
+    private static final int ITERATIONS = 65536;
+    private static final int LONGUEUR_CLE_BITS = 256;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private record VerificateurSecret(byte[] sel, byte[] empreinte) {
+    }
 
     private final String nomHotel;
     private final String ville;
     private final int etoiles;
-    private final Map<String, String> identifiantsMotsDePasse;
+    private final Map<String, VerificateurSecret> verificateursAgences;
+    private final Map<String, Double> coefficientsAgences;
     private final List<ChambreDonnee> chambres;
     private final Map<String, ReservationEnregistree> reservationsParCle = new ConcurrentHashMap<>();
-    private final List<ReservationEnregistree> reservationsActives = new ArrayList<>();
+    private final List<ReservationEnregistree> reservationsActives = new CopyOnWriteArrayList<>();
 
     public DepotHotelMemoire(String nomHotel, String ville, int etoiles,
-                             Map<String, String> identifiantsMotsDePasse, List<ChambreDonnee> chambres) {
+                             Map<String, String> secretsAgences, List<ChambreDonnee> chambres) {
         this.nomHotel = nomHotel;
         this.ville = ville;
         this.etoiles = etoiles;
-        this.identifiantsMotsDePasse = Map.copyOf(identifiantsMotsDePasse);
+        this.verificateursAgences = construireVerificateurs(secretsAgences);
+        this.coefficientsAgences = construireCoefficients(secretsAgences.keySet());
         this.chambres = List.copyOf(chambres);
     }
 
@@ -44,39 +58,81 @@ public class DepotHotelMemoire implements DepotHotel {
         );
     }
 
-    @Override
-    public String getNomHotel() {
-        return nomHotel;
+    private static Map<String, VerificateurSecret> construireVerificateurs(Map<String, String> secrets) {
+        Map<String, VerificateurSecret> map = new ConcurrentHashMap<>();
+        for (Map.Entry<String, String> entry : secrets.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                byte[] sel = new byte[16];
+                RANDOM.nextBytes(sel);
+                byte[] empreinte = deriver(entry.getValue(), sel);
+                map.put(entry.getKey().trim(), new VerificateurSecret(sel, empreinte));
+            }
+        }
+        return map;
+    }
+
+    private static Map<String, Double> construireCoefficients(Iterable<String> agences) {
+        Map<String, Double> map = new ConcurrentHashMap<>();
+        int index = 0;
+        for (String ag : agences) {
+            // Tarif distinct selon l'agence partenaire
+            map.put(ag.trim(), 1.0 + (index * 0.10));
+            index++;
+        }
+        return map;
+    }
+
+    private static byte[] deriver(String secret, byte[] sel) {
+        try {
+            PBEKeySpec spec = new PBEKeySpec(secret.toCharArray(), sel, ITERATIONS, LONGUEUR_CLE_BITS);
+            SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] res = skf.generateSecret(spec).getEncoded();
+            spec.clearPassword();
+            return res;
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("Erreur derivation secret", ex);
+        }
     }
 
     @Override
-    public String getVille() {
-        return ville;
-    }
+    public String getNomHotel() { return nomHotel; }
 
     @Override
-    public int getEtoiles() {
-        return etoiles;
-    }
+    public String getVille() { return ville; }
+
+    @Override
+    public int getEtoiles() { return etoiles; }
 
     @Override
     public boolean estAgencePartenaire(String identifiantAgence) {
-        return identifiantAgence != null && identifiantsMotsDePasse.containsKey(identifiantAgence.trim());
+        return identifiantAgence != null && verificateursAgences.containsKey(identifiantAgence.trim());
     }
 
     @Override
-    public boolean verifierMotDePasseAgence(String identifiantAgence, String motDePasse) {
-        if (identifiantAgence == null || motDePasse == null) {
+    public boolean verifierSecretAgence(String identifiantAgence, String secretPresente) {
+        if (identifiantAgence == null || secretPresente == null) {
             return false;
         }
-        String attendu = identifiantsMotsDePasse.get(identifiantAgence.trim());
-        return attendu != null && attendu.equals(motDePasse);
+        VerificateurSecret verif = verificateursAgences.get(identifiantAgence.trim());
+        if (verif == null) {
+            return false;
+        }
+        byte[] calculee = deriver(secretPresente, verif.sel());
+        boolean ok = MessageDigest.isEqual(verif.empreinte(), calculee);
+        Arrays.fill(calculee, (byte) 0);
+        return ok;
     }
 
     @Override
-    public List<ChambreDonnee> listerChambres() {
-        return chambres;
+    public double coefficientTarifAgence(String identifiantAgence) {
+        if (identifiantAgence == null) {
+            return 1.0;
+        }
+        return coefficientsAgences.getOrDefault(identifiantAgence.trim(), 1.0);
     }
+
+    @Override
+    public List<ChambreDonnee> listerChambres() { return chambres; }
 
     @Override
     public Optional<ChambreDonnee> trouverChambreParNumero(String numeroChambre) {
@@ -101,8 +157,7 @@ public class DepotHotelMemoire implements DepotHotel {
         for (ReservationEnregistree r : reservationsActives) {
             if (r.getNumeroChambre().equalsIgnoreCase(numeroChambre)) {
                 // Chevauchement si [arrivee, depart) intersecte [r.arrivee, r.depart)
-                boolean chevauche = arrivee.isBefore(r.getDateDepart()) && depart.isAfter(r.getDateArrivee());
-                if (chevauche) {
+                if (arrivee.isBefore(r.getDateDepart()) && depart.isAfter(r.getDateArrivee())) {
                     return false;
                 }
             }

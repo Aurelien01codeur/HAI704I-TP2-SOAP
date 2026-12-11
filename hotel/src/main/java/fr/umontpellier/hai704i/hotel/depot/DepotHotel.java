@@ -1,9 +1,9 @@
 package fr.umontpellier.hai704i.hotel.depot;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-// Interface d'acces aux donnees de l'hotel, independante du stockage et de SOAP.
 public interface DepotHotel {
 
     String getNomHotel();
@@ -14,7 +14,9 @@ public interface DepotHotel {
 
     boolean estAgencePartenaire(String identifiantAgence);
 
-    boolean verifierMotDePasseAgence(String identifiantAgence, String motDePasse);
+    boolean verifierSecretAgence(String identifiantAgence, String secretPresente);
+
+    double coefficientTarifAgence(String identifiantAgence);
 
     List<ChambreDonnee> listerChambres();
 
@@ -22,7 +24,7 @@ public interface DepotHotel {
 
     Optional<ReservationEnregistree> trouverReservationParCle(String identifiantAgence, String cleIdempotence);
 
-    boolean chambreDisponibleSurPeriode(String numeroChambre, java.time.LocalDate arrivee, java.time.LocalDate depart);
+    boolean chambreDisponibleSurPeriode(String numeroChambre, LocalDate arrivee, LocalDate depart);
 
     void enregistrerReservation(ReservationEnregistree reservation);
 }
