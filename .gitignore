@@ -1,22 +1,9 @@
-# Artefacts de build et classes générées
 target/
-**/target/
+*/target/
 *.class
-*.jar
-*.war
-*.ear
-*.zip
-*.tar.gz
-
-# IDE / OS
-.idea/
-*.iml
-.vscode/
-.project
-.classpath
-.settings/
-.DS_Store
-Thumbs.db
-
-# Logs temporaires
 *.log
+*.iml
+.idea/
+.vscode/
+.DS_Store
+hotel-spring-cxf/donnees/

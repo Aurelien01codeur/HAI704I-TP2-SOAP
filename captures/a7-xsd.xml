@@ -1,5 +1,6 @@
-<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.5 git-revision#c828e2e. --><xs:schema xmlns:tns="http://hotel.hai704i.umontpellier.fr/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://hotel.hai704i.umontpellier.fr/">
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.5 git-revision#c828e2e. --><xs:schema xmlns:tns="http://hotel.hai704i.umontpellier.fr/" xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://hotel.hai704i.umontpellier.fr/">
 
+<xs:import namespace="http://www.w3.org/2005/05/xmlmime" schemaLocation="https://www.w3.org/2005/05/xmlmime"/>
 <xs:element name="AgenceNonPartenaireFault" nillable="true" type="tns:erreurPartenariat"/>
 
 <xs:element name="ReservationRefuseeFault" nillable="true" type="tns:erreurReservation"/>
@@ -7,6 +8,10 @@
 <xs:element name="rechercherOffres" type="tns:rechercherOffres"/>
 
 <xs:element name="rechercherOffresResponse" type="tns:rechercherOffresResponse"/>
+
+<xs:element name="recupererPhotoChambre" type="tns:recupererPhotoChambre"/>
+
+<xs:element name="recupererPhotoChambreResponse" type="tns:recupererPhotoChambreResponse"/>
 
 <xs:element name="reserverOffre" type="tns:reserverOffre"/>
 
@@ -26,8 +31,19 @@
 <xs:element name="identifiantOffre" type="xs:string" minOccurs="0"/>
 <xs:element name="dateArrivee" type="xs:string" minOccurs="0"/>
 <xs:element name="dateDepart" type="xs:string" minOccurs="0"/>
-<xs:element name="nomClient" type="xs:string" minOccurs="0"/>
+<xs:element name="nomVoyageur" type="xs:string" minOccurs="0"/>
+<xs:element name="prenomVoyageur" type="xs:string" minOccurs="0"/>
 <xs:element name="nbPersonnes" type="xs:int"/>
+<xs:element name="paiement" type="tns:coordonneesPaiement" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="coordonneesPaiement">
+<xs:sequence>
+<xs:element name="numeroCarte" type="xs:string" minOccurs="0"/>
+<xs:element name="moisExpiration" type="xs:int"/>
+<xs:element name="anneeExpiration" type="xs:int"/>
+<xs:element name="cvc" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 
@@ -102,6 +118,19 @@
 <xs:element name="codeErreur" type="xs:string" minOccurs="0"/>
 <xs:element name="identifiantAgence" type="xs:string" minOccurs="0"/>
 <xs:element name="messageDetail" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="recupererPhotoChambre">
+<xs:sequence>
+<xs:element name="identifiantAgence" type="xs:string" minOccurs="0"/>
+<xs:element name="numeroChambre" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="recupererPhotoChambreResponse">
+<xs:sequence>
+<xs:element name="photoChambre" xmime:expectedContentTypes="image/png" type="xs:base64Binary" nillable="true" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 </xs:schema>

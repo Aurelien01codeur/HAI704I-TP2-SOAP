@@ -1,7 +1,10 @@
 package fr.umontpellier.hai704i.hotel.contrat;
 
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlType;
 
+@XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = {"codeErreur", "identifiantAgence", "cleIdempotence", "messageDetail"})
 public class ErreurReservation {
 

@@ -21,6 +21,23 @@ public class ServiceRechercheAgence {
         this.clientsHotels = List.copyOf(clientsHotels);
     }
 
+    public String getIdentifiantAgence() {
+        return identifiantAgence;
+    }
+
+    public List<String> getUrlsHotels() {
+        return clientsHotels.stream().map(ClientSoapHotel::getUrlEndpoint).toList();
+    }
+
+    private ClientSoapHotel selectionnerClient(String urlHotel) {
+        for (ClientSoapHotel c : clientsHotels) {
+            if (urlHotel == null || urlHotel.isBlank() || c.getUrlEndpoint().equals(urlHotel.trim())) {
+                return c;
+            }
+        }
+        return clientsHotels.isEmpty() ? null : clientsHotels.get(0);
+    }
+
     public List<OffreAgence> rechercherOffres(String ville, String dateArrivee, String dateDepart,
                                             int nbPersonnes, int etoilesMin, double prixMax) {
         List<OffreAgence> offresAgregees = new ArrayList<>();
@@ -57,16 +74,7 @@ public class ServiceRechercheAgence {
                                             String nomVoyageur, String prenomVoyageur, int nbPersonnes,
                                             String numeroCarte, int moisExpiration, int anneeExpiration, String cvc)
             throws RefusReservationClientException {
-        ClientSoapHotel cible = null;
-        for (ClientSoapHotel c : clientsHotels) {
-            if (urlHotel == null || urlHotel.isBlank() || c.getUrlEndpoint().equals(urlHotel.trim())) {
-                cible = c;
-                break;
-            }
-        }
-        if (cible == null && !clientsHotels.isEmpty()) {
-            cible = clientsHotels.get(0);
-        }
+        ClientSoapHotel cible = selectionnerClient(urlHotel);
         if (cible == null) {
             throw new RefusReservationClientException("AUCUN_HOTEL", identifiantAgence, cleIdempotence, "Aucun hotel configure.");
         }
@@ -88,5 +96,14 @@ public class ServiceRechercheAgence {
             conf.getPrixTotal(),
             conf.getStatut()
         );
+    }
+
+    public byte[] recupererPhotoChambre(String urlHotel, String numeroChambre, boolean mtomActif)
+            throws RefusPartenariatClientException {
+        ClientSoapHotel cible = selectionnerClient(urlHotel);
+        if (cible == null) {
+            throw new RefusPartenariatClientException("AUCUN_HOTEL", identifiantAgence, "Aucun hotel configure.");
+        }
+        return cible.recupererPhotoChambre(identifiantAgence, numeroChambre, mtomActif);
     }
 }

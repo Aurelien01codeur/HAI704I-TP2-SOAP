@@ -5,11 +5,11 @@ import fr.umontpellier.hai704i.hotel.depot.ChambreDonnee;
 import fr.umontpellier.hai704i.hotel.depot.DepotHotelMemoire;
 import fr.umontpellier.hai704i.hotel.metier.ServiceMetierHotel;
 import jakarta.xml.ws.Endpoint;
+import jakarta.xml.ws.soap.MTOMFeature;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-// Arguments optionnels : [port] [nomHotel] [ville] [etoiles] [mdpSoleil] [mdpAzur]
 public class LancerHotel {
 
     public static void main(String[] args) {
@@ -37,7 +37,8 @@ public class LancerHotel {
         );
 
         String url = "http://localhost:" + port + "/hotel";
-        Endpoint.publish(url, new PointAccesHotelImpl(new ServiceMetierHotel(depot)));
+        Endpoint endpoint = Endpoint.create(new PointAccesHotelImpl(new ServiceMetierHotel(depot)), new MTOMFeature());
+        endpoint.publish(url);
         System.out.println("[" + LocalDateTime.now() + "] Service '" + nomHotel + "' (" + ville + ", " + etoiles
                 + "*) publie sur " + url + " (WSDL: " + url + "?wsdl)");
     }

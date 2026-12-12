@@ -19,7 +19,7 @@ public class PointAccesHotelImpl implements ServiceHotel {
     private final ServiceMetierHotel serviceMetier;
 
     public PointAccesHotelImpl() {
-        this(new ServiceMetierHotel(DepotHotelMemoire.jeuParDefaut()));
+        this.serviceMetier = new ServiceMetierHotel(DepotHotelMemoire.jeuParDefaut());
     }
 
     public PointAccesHotelImpl(ServiceMetierHotel serviceMetier) {
@@ -73,6 +73,24 @@ public class PointAccesHotelImpl implements ServiceHotel {
         }
     }
 
+    @Override
+    public byte[] recupererPhotoChambre(String identifiantAgence, String numeroChambre)
+            throws AgenceNonPartenaireException {
+        String ag = (identifiantAgence != null) ? identifiantAgence.trim() : "";
+        String num = (numeroChambre != null) ? numeroChambre.trim() : "101";
+        log("PHOTO_CHAMBRE", "agence=" + ag + ", chambre=" + num);
+        try {
+            return serviceMetier.recupererPhotoChambre(ag, num);
+        } catch (PartenariatRefuseException ex) {
+            log("PHOTO_REFUS", "agence=" + ag + ", code=" + ex.getCodeErreur());
+            throw new AgenceNonPartenaireException(
+                ex.getMessage(),
+                new ErreurPartenariat(ex.getCodeErreur(), ex.getIdentifiantAgence(), ex.getMessage()),
+                ex
+            );
+        }
+    }
+
     private void log(String evenement, String details) {
         System.out.println("[" + LocalDateTime.now() + "] [" + evenement + "] " + details);
     }
@@ -118,7 +136,8 @@ public class PointAccesHotelImpl implements ServiceHotel {
     private OffreChambre traduireOffre(OffreCalculee offre) {
         return new OffreChambre(
             offre.getIdentifiantOffre(), offre.getNomHotel(), offre.getVille(),
-            offre.getEtoiles(), offre.getCategorieChambre(), offre.getCapaciteMax(), offre.getPrixTotal()
+            offre.getEtoiles(), offre.getCategorieChambre(),
+            offre.getCapaciteMax(), offre.getPrixTotal()
         );
     }
 }

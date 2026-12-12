@@ -3,12 +3,20 @@ package fr.umontpellier.hai704i.hotel.metier;
 import fr.umontpellier.hai704i.hotel.depot.ChambreDonnee;
 import fr.umontpellier.hai704i.hotel.depot.DepotHotel;
 import fr.umontpellier.hai704i.hotel.depot.ReservationEnregistree;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.imageio.ImageIO;
 
 public class ServiceMetierHotel {
 
@@ -55,12 +63,11 @@ public class ServiceMetierHotel {
             if (chambre.getCapaciteMax() < personnesRequises) {
                 continue;
             }
-            double prixTotal = Math.round(chambre.getPrixNuitDeBase() * nuitees * coeffAgence * 100.0) / 100.0;
+            double prixTotal = calculerPrixTotal(chambre.getPrixNuitDeBase(), nuitees, coeffAgence);
             if (critere.getPrixMax() > 0 && prixTotal > critere.getPrixMax()) {
                 continue;
             }
-            String idOffre = depot.getNomHotel().replaceAll("\\s+", "").toUpperCase()
-                    + "-" + chambre.getNumero() + "-" + nuitees + "N";
+            String idOffre = formaterIdentifiantOffre(depot.getNomHotel(), chambre.getNumero(), nuitees);
             resultats.add(new OffreCalculee(
                 idOffre,
                 depot.getNomHotel(),
@@ -149,14 +156,27 @@ public class ServiceMetierHotel {
         }
 
         long nuitees = ChronoUnit.DAYS.between(cmd.getDateArrivee(), cmd.getDateDepart());
+        String offreAttendue = formaterIdentifiantOffre(depot.getNomHotel(), chambre.getNumero(), nuitees);
+        if (cmd.getIdentifiantOffre() != null && !cmd.getIdentifiantOffre().isBlank()
+                && cmd.getIdentifiantOffre().trim().contains("-")
+                && !cmd.getIdentifiantOffre().trim().equalsIgnoreCase(offreAttendue)) {
+            throw new RefusReservationMetierException(
+                "OFFRE_INCOHERENTE",
+                agence,
+                cle,
+                "L'identifiant d'offre '" + cmd.getIdentifiantOffre().trim()
+                        + "' ne correspond pas a la chambre " + chambre.getNumero() + " pour " + nuitees + " nuit(s)."
+            );
+        }
+
         double coeffAgence = depot.coefficientTarifAgence(agence);
-        double prixTotal = Math.round(chambre.getPrixNuitDeBase() * nuitees * coeffAgence * 100.0) / 100.0;
+        double prixTotal = calculerPrixTotal(chambre.getPrixNuitDeBase(), nuitees, coeffAgence);
         String nomComplet = prenom + " " + nom;
         String empreinte = construireEmpreinte(agence, chambre.getNumero(), cmd.getDateArrivee(),
                 cmd.getDateDepart(), nomComplet, personnes, prixTotal);
 
+        // Le controle de rejeu precede la disponibilite pour ne pas bloquer la premiere reservation.
         synchronized (depot) {
-            // Rejeu verifie avant la disponibilite : une demande deja confirmee a pu occuper la chambre
             Optional<ReservationEnregistree> existante = depot.trouverReservationParCle(agence, cle);
             if (existante.isPresent()) {
                 ReservationEnregistree r = existante.get();
@@ -191,7 +211,7 @@ public class ServiceMetierHotel {
                 );
             }
 
-            // Seuls les 4 derniers chiffres de la carte fictive sont conserves ; le CVC est ignore
+            // Seuls les 4 derniers chiffres sont gardes ; CVC et numero complet sont ecartes.
             String quatreDerniers = masquerNumeroCarte(cmd.getNumeroCarte());
             String reference = "RES-" + depot.getNomHotel().replaceAll("\\s+", "").toUpperCase()
                     + "-" + compteurReservations.incrementAndGet();
@@ -222,6 +242,63 @@ public class ServiceMetierHotel {
                 nouvelle.getPrixTotal(),
                 "CONFIRMEE"
             );
+        }
+    }
+
+    public byte[] recupererPhotoChambre(String identifiantAgence, String numeroChambre) throws PartenariatRefuseException {
+        String ag = (identifiantAgence != null) ? identifiantAgence.trim() : "";
+        if (!depot.estAgencePartenaire(ag)) {
+            throw new PartenariatRefuseException(
+                "AGENCE_NON_PARTENAIRE",
+                ag.isEmpty() ? "<absente>" : ag,
+                "L'agence '" + (ag.isEmpty() ? "<absente>" : ag) + "' n'est pas partenaire de l'hotel " + depot.getNomHotel()
+            );
+        }
+        String num = (numeroChambre != null && !numeroChambre.isBlank()) ? numeroChambre.trim() : "101";
+        String titre = depot.trouverChambreParNumero(num)
+                .map(c -> "Chambre " + c.getNumero() + " - " + c.getCategorie())
+                .orElse("Chambre " + num);
+        String sousTitre = depot.getNomHotel() + " (" + depot.getVille() + ")";
+        return genererImagePng(titre, sousTitre);
+    }
+
+    private static double calculerPrixTotal(double prixNuitDeBase, long nuitees, double coeffAgence) {
+        return Math.round(prixNuitDeBase * nuitees * coeffAgence * 100.0) / 100.0;
+    }
+
+    private static String formaterIdentifiantOffre(String nomHotel, String numeroChambre, long nuitees) {
+        return nomHotel.replaceAll("\\s+", "").toUpperCase() + "-" + numeroChambre + "-" + nuitees + "N";
+    }
+
+    private byte[] genererImagePng(String titre, String sousTitre) {
+        int largeur = 480;
+        int hauteur = 320;
+        BufferedImage img = new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        Random rng = new Random(titre.hashCode() * 31L + sousTitre.hashCode());
+        for (int y = 0; y < hauteur; y++) {
+            for (int x = 0; x < largeur; x++) {
+                int r = Math.min(255, Math.max(0, 30 + (x * 160) / largeur + rng.nextInt(36)));
+                int gr = Math.min(255, Math.max(0, 55 + (y * 140) / hauteur + rng.nextInt(36)));
+                int b = Math.min(255, Math.max(0, 95 + ((x + y) * 110) / (largeur + hauteur) + rng.nextInt(36)));
+                g.setColor(new Color(r, gr, b));
+                g.fillRect(x, y, 1, 1);
+            }
+        }
+        g.setColor(new Color(15, 23, 42, 210));
+        g.fillRoundRect(36, 95, largeur - 72, 125, 18, 18);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("SansSerif", Font.BOLD, 24));
+        g.drawString(titre, 64, 145);
+        g.setFont(new Font("SansSerif", Font.PLAIN, 17));
+        g.drawString(sousTitre, 64, 185);
+        g.dispose();
+
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            ImageIO.write(img, "png", baos);
+            return baos.toByteArray();
+        } catch (IOException ex) {
+            throw new IllegalStateException("Erreur generation photo PNG", ex);
         }
     }
 

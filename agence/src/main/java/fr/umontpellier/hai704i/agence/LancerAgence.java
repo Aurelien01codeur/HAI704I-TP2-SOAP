@@ -2,26 +2,42 @@ package fr.umontpellier.hai704i.agence;
 
 import fr.umontpellier.hai704i.agence.cli.ConsoleAgence;
 import fr.umontpellier.hai704i.agence.client.ClientSoapHotel;
+import fr.umontpellier.hai704i.agence.gui.FenetreAgenceSwing;
 import fr.umontpellier.hai704i.agence.metier.ServiceRechercheAgence;
+import java.awt.GraphicsEnvironment;
 import java.util.ArrayList;
 import java.util.List;
 
-// Arguments optionnels : [identifiantAgence] [motDePasse] [urlHotel1] [urlHotel2 ...]
+// Arguments optionnels : [--cli|--gui] [identifiantAgence] [motDePasse] [urlHotel1] [urlHotel2 ...]
 public class LancerAgence {
 
     public static void main(String[] args) {
-        String identifiantAgence = (args.length > 0 && !args[0].isBlank())
-                ? args[0].trim()
+        boolean modeCli = false;
+        boolean modeGui = false;
+        List<String> restants = new ArrayList<>();
+
+        for (String arg : args) {
+            if ("--cli".equalsIgnoreCase(arg)) {
+                modeCli = true;
+            } else if ("--gui".equalsIgnoreCase(arg)) {
+                modeGui = true;
+            } else {
+                restants.add(arg);
+            }
+        }
+
+        String identifiantAgence = (!restants.isEmpty() && !restants.get(0).isBlank())
+                ? restants.get(0).trim()
                 : "AGENCE_SOLEIL";
-        String motDePasse = (args.length > 1 && !args[1].isBlank())
-                ? args[1]
+        String motDePasse = (restants.size() > 1 && !restants.get(1).isBlank())
+                ? restants.get(1)
                 : "mdp_soleil";
 
         List<String> urls = new ArrayList<>();
-        if (args.length > 2) {
-            for (int i = 2; i < args.length; i++) {
-                if (!args[i].isBlank()) {
-                    urls.add(args[i].trim());
+        if (restants.size() > 2) {
+            for (int i = 2; i < restants.size(); i++) {
+                if (!restants.get(i).isBlank()) {
+                    urls.add(restants.get(i).trim());
                 }
             }
         } else {
@@ -33,6 +49,11 @@ public class LancerAgence {
                 .toList();
 
         ServiceRechercheAgence serviceRecherche = new ServiceRechercheAgence(identifiantAgence, motDePasse, clients);
-        new ConsoleAgence(identifiantAgence, serviceRecherche).demarrer();
+
+        if (modeGui || (!modeCli && !GraphicsEnvironment.isHeadless())) {
+            new FenetreAgenceSwing(serviceRecherche).afficher();
+        } else {
+            new ConsoleAgence(identifiantAgence, serviceRecherche).demarrer();
+        }
     }
 }
